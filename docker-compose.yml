@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure private .env}
+      POSTGRES_DB: twiggy
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy -d twiggy"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://twiggy:${POSTGRES_PASSWORD}@db/twiggy
+      MCP_SERVER_URL: http://127.0.0.1:8000/mcp
+      FRONTEND_URL: http://localhost:5173
+      ENVIRONMENT: development
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  seed:
+    image: twiggy-seed
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://twiggy:${POSTGRES_PASSWORD}@db/twiggy
+    command: ["python","-m","app.seed"]
+    volumes: ["./data/raw:/srv/data/raw:ro"]
+    depends_on:
+      api:
+        condition: service_healthy
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:5173:80"]
+volumes:
+  pgdata:

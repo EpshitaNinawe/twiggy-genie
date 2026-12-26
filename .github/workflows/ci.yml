@@ -1,0 +1,44 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: temporary-ci
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:temporary-ci@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python scripts/scan.py
+      - run: pip install -r backend/requirements.txt
+      - working-directory: backend
+        run: |
+          ruff check app tests
+          alembic upgrade head
+          alembic check
+          python -m pytest -q
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+          VITE_API_BASE_URL="" npm run dev &
+          cd ../backend
+          python -m tests.browser_server &
+          for i in {1..45}; do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          cd ../frontend
+          npm run e2e

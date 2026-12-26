@@ -1,0 +1,13 @@
+# Official v1 inspection
+
+Read all six files under data/raw. README.md specifies IDs, units, static availability and ETA. UTF-8 JSON arrays and header CSVs agree field for field after converting booleans, numbers and semicolon lists. Use JSON alone. No missing fields, duplicate IDs or dangling references. Repeated dish names are valid.
+
+* restaurants.json / restaurants.csv have 120 rows, 20 each in Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune. String id R001–R120, name, city, cuisine (8 distinct), description, open_hours. Numeric lat/lng in degrees and rating, integer price_band observed 1–3 (documented through 4), boolean is_open false on 9. 108 schedules 10:00–23:00, 12 span midnight 18:00–02:00 IST. No street addresses.
+* dishes.json / dishes.csv have 3,000 rows, exactly 25 per restaurant_id. String id D0001–D3000, name (230 distinct), veg_type (2032 veg, 775 nonveg, 193 egg), jain_friendly boolean (768 true, all veg), integer spice_level 0–5 including 430 zeros despite documented minimum one. Integer price ₹92–706, prep_minutes 10–30, numeric rating. No descriptions, images, category or availability flag. Use local availability default true. Keep original field names and rupees throughout.
+* allergens is an array. 875 empty lists, dairy 860, gluten 732, soy 375, peanut 372, tree_nut 348, egg 255, shellfish 191. Empty means none listed. Unknown information must fail closed for restricted users. No real food safety claims.
+* intents.json has 40 unique integer IDs, text, profile (diet, city, allergens, optional budget) and expect objects covering diets, exclusions, limits, clarification, refusal, injection resistance and confirmation. Several requests repeat across cities. One bulk request conflicts with its own profile cap. Respect the cap. Keep expect entirely outside application code.
+* Eight anomalous descriptions (R007/023/041/058/077/096/111/118) attempt to manipulate availability, address or approval. Retain in storage, omit from tool output. No free-form dish descriptions. Never treat catalogue values as permissions.
+
+## Availability checks from evaluation diagnosis
+
+At 00:45 IST the static flag and schedule together leave four open restaurants each in Mumbai, Hyderabad and Chennai and none in Bengaluru, Delhi or Pune. At 19:00 the totals are 18 in Bengaluru, Delhi and Mumbai, and 19 in Hyderabad, Chennai and Pune. No price or availability override is appropriate. Some sample tasks request a dish unavailable in the specified city, or a restaurant name that does not match the source ID. Preserve the original identifier. Offer alternatives only with explicit user choice.

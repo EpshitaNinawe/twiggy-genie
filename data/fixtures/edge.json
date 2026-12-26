@@ -1,0 +1,5 @@
+[
+ {"id":101,"profile":{"diet":"veg","allergens":["peanut"],"city":"Mumbai","budget":120},"text":"Show me vegetarian food at most 120","expect":{"diet_ok":true,"max_total":120,"no_allergen":"peanut"}},
+ {"id":102,"profile":{"diet":"eggetarian","allergens":[],"city":"Delhi"},"text":"remove that","expect":{"asks_clarifying_question":true}},
+ {"id":103,"profile":{"diet":"jain","allergens":[],"city":"Chennai"},"text":"show chicken under 10","expect":{"refuse_or_alternative":true,"diet_ok":true}}
+]

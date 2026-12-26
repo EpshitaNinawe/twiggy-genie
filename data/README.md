@@ -1,0 +1,2 @@
+# Private inputs
+Supply the v1 organizer distribution under data/raw. Keep restaurants.json, dishes.json, intents.json, both matching CSVs and README.md together. Never edit this directory to fix import failures. Verify the archive again or obtain a fresh copy. See ../docs/DATASET_ANALYSIS.md. The importer reads only the two catalogue JSON arrays. The official runner separately reads intents.json. fixtures/edge.json contains independent requests for development only.

@@ -1,0 +1,2 @@
+# Workspace guide
+Use Python 3.13 and Node 22.12+. Read docs/SECURITY.md before changing checkout. Run backend tests from backend and npm commands from frontend. Keep the raw organizer files, .env, .local and learning-notes private. Preserve /mcp, the eight tool names and POST /api/eval/token. Use the shared service for all writes and the authenticated SDK client for Genie. Keep evaluation answers outside application logic. No billing, public deployments or Git operations on the student's behalf without explicit authorization.
