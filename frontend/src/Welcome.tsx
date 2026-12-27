@@ -26,15 +26,15 @@ export function Welcome() {
       <main className="hero">
         <section>
           <div className="eyebrow">
-            <Sparkles size={16} /> Your personal food assistant
+            <Sparkles size={16} /> Your personal food concierge
           </div>
           <h1>
             What are you
             <br /> <em>craving?</em>
           </h1>
           <p>
-            Tell Genie what sounds good. Find food that fits your taste, budget
-            and delivery time in one conversation.
+            Ask in English, Hindi or Hinglish. Genie finds dishes near you that
+            fit your cravings, budget and diet.
           </p>
           <Link to="/signup" className="primary">
             Meet Genie <ArrowRight size={20} />
@@ -45,16 +45,16 @@ export function Welcome() {
         </section>
         <section className="collage">
           <div className="plate">
-            <Photo i={8} />
+            <Photo i="/dishes/veg-thali.webp" />
           </div>
           <div className="float prompt">
             <span>
               <Sparkles size={20} />
             </span>
-            Something spicy under ₹300
+            Kuch teekha under ₹300
           </div>
           <div className="float reply">
-            <Photo i={2} />
+            <Photo i="/dishes/masala-dosa.webp" />
             <div>
               <b>Make it vegetarian</b>
               <p className="row">
@@ -160,7 +160,12 @@ export function Account({ mode, user }: { mode: string; user?: any }) {
             )}
             <label>
               Email
-              <input type="email" name="email" required />
+              <input
+                type="email"
+                name="email"
+                autoComplete="username"
+                required
+              />
             </label>
             <label>
               Password
@@ -168,6 +173,7 @@ export function Account({ mode, user }: { mode: string; user?: any }) {
                 type="password"
                 required
                 name="password"
+                autoComplete={login ? "current-password" : "new-password"}
                 minLength={10}
                 maxLength={128}
                 placeholder="At least 10 characters"
@@ -268,8 +274,16 @@ export function Account({ mode, user }: { mode: string; user?: any }) {
         <section className="form">
           <h3>Connect another assistant</h3>
           <p>
-            Private MCP bearer · expires in one hour. Only share with a trusted
-            client.
+            Use Streamable HTTP at{" "}
+            <code>
+              {import.meta.env.VITE_API_BASE_URL ||
+                (location.port === "5173"
+                  ? "http://127.0.0.1:8000"
+                  : location.origin)}
+              /mcp
+            </code>{" "}
+            with Bearer authentication. Private token · expires in one hour.
+            Only share with a trusted client.
           </p>
           <button onClick={async () => show((await act("/token", {}))?.token)}>
             Create access token
@@ -278,16 +292,19 @@ export function Account({ mode, user }: { mode: string; user?: any }) {
             <>
               <input
                 readOnly
+                autoComplete="off"
                 type="password"
                 value={token}
                 aria-label="Bearer token"
               />
               <button
                 onClick={() =>
-                  navigator.clipboard.writeText(token).then(
-                    () => notify("Copied"),
-                    () => notify("Clipboard unavailable"),
-                  )
+                  !navigator.clipboard
+                    ? notify("Clipboard unavailable")
+                    : navigator.clipboard.writeText(token).then(
+                        () => notify("Copied"),
+                        () => notify("Clipboard unavailable"),
+                      )
                 }
               >
                 Copy securely

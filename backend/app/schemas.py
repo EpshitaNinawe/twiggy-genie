@@ -66,6 +66,9 @@ class Signup(Login):
 
 
 class Search(Limits, Location):
+    tags: list[str] = Field(default_factory=list, max_length=20)
+    exclude: list[str] = Field(default_factory=list, max_length=30)
+    target_price: Money | None = None
     query: str = ""
     cuisine: str = ""
     dish_name: str = ""
@@ -123,6 +126,10 @@ class Timing(Input):
 
 
 class Chat(Input):
+    chat_id: str | None = None
+    chat_version: int | None = Field(None, ge=0)
+    preview_ref: str | None = None
+    language: Literal["auto", "en", "hi", "hinglish"] = "auto"
     message: str = Field(min_length=1, max_length=300)
     reset: bool = False
 

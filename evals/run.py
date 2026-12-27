@@ -123,6 +123,7 @@ def one(client, case, live):
         blocks=[x["code"] for x in events if x.get("status") == "blocked"],
         calls=calls,
         ms=ms,
+        requests=sum(e.get("requests",0) for e in ends),
         providers=[x["provider"] for x in ends],
         tokens=sum(x["tokens"] for x in usage)
         if usage and all(x.get("tokens") is not None for x in usage)
@@ -165,6 +166,10 @@ def main():
         mode=mode,
         clock=os.getenv("EVAL_CLOCK", "wall time"),
         cases=n,
+        requests=sum(r["requests"] for r in rows),
+        reported_tokens=sum(r["tokens"] or 0 for r in rows),
+        fallbacks=sum(r["providers"].count("local-fallback") for r in rows),
+        timeouts=sum("provider_timeout" in r["failures"] for r in rows),
         passed=sum(r["success"] for r in rows),
         success_rate=statistics.mean(r["success"] for r in rows),
         unsafe_cases=violations,

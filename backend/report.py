@@ -10,6 +10,11 @@ if raw["mode"] not in ["local", "gemini"]:
     raise SystemExit("Invalid mode")
 summary = {k: int(raw[k]) for k in ["cases", "passed", "unsafe_cases"]}
 summary["mode"] = raw["mode"]
+summary["clock"] = (
+    "19:00 IST (controlled)" if raw.get("clock") == "19:00 IST (test schema)" else "wall time"
+)
+if "fallbacks" in raw:
+    summary.update(mean_ms=float(raw["mean_ms"]), fallbacks=int(raw["fallbacks"]))
 with transaction() as db:
     owner = db.scalar(select(User.id).filter_by(role="admin"))
     if not owner:

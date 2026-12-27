@@ -43,6 +43,9 @@ async def invoke(name, args):
 @server.tool()
 async def search_restaurants(
     query: str = "",
+    tags: list[str] | None = None,
+    exclude: list[str] | None = None,
+    target_price: int | None = None,
     city: City | None = None,
     cuisine: str = "",
     dish_name: str = "",
@@ -66,7 +69,7 @@ async def search_restaurants(
     lat: float | None = None,
     lng: float | None = None,
 ) -> Result:
-    """Find open restaurants and matching dishes. INR inclusive budget, excluded allergens, ETA minutes. Optional courses starter/main/dessert, sort best/price/rating/eta."""
+    """Find open restaurants and matching dishes. INR inclusive budget, excluded allergens, ETA minutes. Require all dish tags (e.g. sweet, dessert, chocolate), exclude tags or title terms. Optional courses starter/main/dessert, sort best/price/rating/eta."""
     return await invoke("search_restaurants", locals())
 
 

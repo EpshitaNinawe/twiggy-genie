@@ -6,12 +6,12 @@ from .db import Event, Purchase, User, transaction
 from .schemas import Edit, Limits, Place, Search
 
 
-def perform(db, uid, name, a, group):
+def perform(db, uid, name, a, group, guards=None):
     match name:
         case "search_restaurants":
             return cat.search(db, uid, Search(**a))
         case "get_menu":
-            return cat.menu(db, uid, a["restaurant_id"])
+            return cat.menu(db, uid, a["restaurant_id"], limits=Limits(**(guards or {})))
         case "view_cart":
             result = shop.basket(db, shop.cart_for(db, uid, group), uid)
             if a.get("memory"):
@@ -45,18 +45,18 @@ def perform(db, uid, name, a, group):
                 return shop.place(db, uid, Place(confirmation_id=a["reject_id"]), True)
             return shop.preview(db, uid, Limits(**a), group)
         case "place_order":
-            return shop.place(db, uid, Place(**a))
+            return shop.place(db, uid, Place(**a), guards=guards)
         case "track_order" | "cancel_order":
             return shop.track(db, uid, a.get("order_id"), name == "cancel_order")
     raise cat.Fault("INVALID_INPUT", 422)
 
 
-def run(uid, name, args=None, source="rest", group=None):
+def run(uid, name, args=None, source="rest", group=None, guards=None):
     a = args or {}
     action = a.get("operation", "add") if name == "add_to_cart" else name
     try:
         with transaction() as db:
-            data = {"ok": True, **perform(db, uid, name, a, group)}
+            data = {"ok": True, **perform(db, uid, name, a, group, guards)}
             if name in ("add_to_cart", "place_order", "preview_order", "cancel_order"):
                 db.add(Event(owner=uid, action=action, source=source, code=data.get("code")))
             return data

@@ -27,7 +27,7 @@ with transaction() as db:
     db.add(
         Dish(
             id="D0001",
-            name="Browser test dish",
+            name="Gulab Jamun",
             restaurant_id="R001",
             price=100,
             rating=4,
@@ -36,6 +36,20 @@ with transaction() as db:
             spice_level=2,
             prep_minutes=10,
             allergens=[],
+        )
+    )
+    db.add(
+        Dish(
+            id="D0002",
+            name="Rasmalai",
+            restaurant_id="R001",
+            price=150,
+            rating=4,
+            veg_type="veg",
+            jain_friendly=True,
+            spice_level=0,
+            prep_minutes=10,
+            allergens=["dairy"],
         )
     )
 uvicorn.run("app.main:app", host="127.0.0.1", port=8000, access_log=False)

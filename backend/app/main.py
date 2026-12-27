@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import mimetypes
 from collections import Counter
 from contextlib import asynccontextmanager
 
@@ -18,6 +19,7 @@ from . import catalog as cat
 from . import commerce as shop
 from . import schemas as s
 from .catalog import Fault, fields, require
+from .conversations import routes as conversation_routes
 from .db import (
     ORIGIN,
     PROD,
@@ -53,7 +55,12 @@ async def lifespan(app):
             await asyncio.gather(task, return_exceptions=True)
 
 
-app = FastAPI(title="Twiggy Commerce", lifespan=lifespan)
+app = FastAPI(
+    title="Twiggy Commerce",
+    lifespan=lifespan,
+    debug=False,
+    openapi_url=None if PROD else "/openapi.json",
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[ORIGIN],
@@ -91,7 +98,8 @@ async def protect(req: Request, call_next):
     if path.startswith(("/api", "/mcp")):
         if origin and origin != ORIGIN:
             return error("ORIGIN_DENIED", 403)
-        if int(req.headers.get("content-length", "0")) > 65536:
+        length = req.headers.get("content-length", "0")
+        if not length.isdecimal() or len(length) > 10 or int(length) > 65536:
             return error("TOO_LARGE", 413)
         if (
             req.method not in ("GET", "HEAD", "OPTIONS")
@@ -140,6 +148,8 @@ async def protect(req: Request, call_next):
         resp.headers["Content-Security-Policy"] = (
             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
         )
+    if path.startswith("/assets/") and resp.status_code == 200:
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     return resp
 
 
@@ -242,14 +252,19 @@ def update(p: s.ProfileData, u=uid):
 
 
 @app.post("/api/restaurants/search")
-def search(data: s.Search, u=uid):
-    return run(u, "search_restaurants", data.model_dump())
+def search(data: s.Search, session=Depends(current)):
+    return run(session.owner, "search_restaurants", scoped(session, data, None))
 
 
 @app.get("/api/restaurants/{rid}")
 @app.get("/api/restaurants/{rid}/menu")
-def menu(rid: str, u=uid):
-    return run(u, "get_menu", {"restaurant_id": rid})
+def menu(rid: str, session=Depends(current)):
+    return run(
+        session.owner,
+        "get_menu",
+        {"restaurant_id": rid},
+        guards=(session.state or {}).get("limits"),
+    )
 
 
 @app.get("/api/dishes/{did}")
@@ -266,18 +281,30 @@ def cart(group: str | None = None, u=uid):
 
 
 @app.post("/api/cart")
-def edit(data: s.Edit, group: str | None = None, u=uid):
-    return run(u, "add_to_cart", data.model_dump(), group=group)
+def edit(data: s.Edit, group: str | None = None, session=Depends(current)):
+    return run(session.owner, "add_to_cart", scoped(session, data, group), group=group)
+
+
+def scoped(session, data, group):
+    # A search never writes cart rules. Carry the session limits into the next explicit write.
+    from .agent import stricter
+
+    args = data.model_dump()
+    if not group:
+        args.update(stricter(dict(session.state or {}), data))
+    return args
 
 
 @app.post("/api/orders/preview")
-def preview(data: s.Limits, group: str | None = None, u=uid):
-    return run(u, "preview_order", data.model_dump(), group=group)
+def preview(data: s.Limits, group: str | None = None, session=Depends(current)):
+    return run(session.owner, "preview_order", scoped(session, data, group), group=group)
 
 
 @app.post("/api/orders")
-def place(data: s.Place, u=uid):
-    return run(u, "place_order", data.model_dump())
+def place(data: s.Place, session=Depends(current)):
+    return run(
+        session.owner, "place_order", data.model_dump(), guards=(session.state or {}).get("limits")
+    )
 
 
 @app.post("/api/orders/reject")
@@ -373,6 +400,16 @@ def invite(data: s.Group, u=uid):
         return dict(group=c.id, invite=link, expires=c.expires)
 
 
+@app.put("/api/groups/{group}/lock")
+def freeze(group: str, locked: bool, u=uid):
+    with transaction() as db:
+        c = shop.cart_for(db, u, group, True)
+        if c.locked != locked:
+            c.locked = locked
+            shop.touch(c)
+        return {"locked": locked}
+
+
 @app.post("/api/groups/join")
 def join(data: s.Join, u=uid):
     with transaction() as db:
@@ -380,6 +417,7 @@ def join(data: s.Join, u=uid):
             select(Cart).filter_by(invite=shop.digest(data.invite), shared=True).with_for_update()
         )
         require(c and c.expires > now(), "INVALID_INVITATION")
+        require(not c.locked, "GROUP_LOCKED")
         require(db.get(Profile, c.owner).city == db.get(Profile, u).city, "CITY_MISMATCH")
         if c.owner != u and not db.get(Member, (c.id, u)):
             db.add(Member(cart=c.id, owner=u))
@@ -391,6 +429,7 @@ def join(data: s.Join, u=uid):
 def revoke(group: str, member: str | None = None, u=uid):
     with transaction() as db:
         c = shop.cart_for(db, u, group, True)
+        require(not member or not c.locked, "GROUP_LOCKED")
         c.invite = None
         if member and member != u:
             db.execute(delete(Member).filter_by(cart=group, owner=member))
@@ -400,11 +439,14 @@ def revoke(group: str, member: str | None = None, u=uid):
 
 
 @app.post("/api/schedules")
-def schedule(data: s.Timing, u=uid):
+def schedule(data: s.Timing, session=Depends(current)):
+    u = session.owner
     with transaction() as db:
         c = shop.cart_for(db, u)
+        shop.tighten(c, s.Limits(**(session.state or {}).get("limits", {})))
+        current_cart = shop.basket(db, c, u, True)
         require(
-            now() < data.due < now() + 2592000 and shop.basket(db, c, u)["items"],
+            now() < data.due < now() + 2592000 and current_cart["items"],
             "INVALID_SCHEDULE",
         )
         db.add(Schedule(owner=u, version=c.version, due=data.due))
@@ -433,11 +475,44 @@ def activity(u=uid):
         ]
 
 
+def local_reports():
+    """Only aggregate fields, from known files, after admin authorization."""
+    if PROD:
+        return []
+    summaries = []
+    for report_name in (
+        "acceptance/intents-gemini-dinner",
+        "acceptance/intents-local-dinner",
+        "compact/intents-gemini-dinner",
+        "review/intents-local-dinner",
+        "review/intents-local",
+    ):
+        try:
+            info = json.loads(
+                (ROOT / "evals/results" / (report_name + ".json")).read_text(encoding="utf8")
+            )["summary"]
+            summaries.append(
+                dict(
+                    mode="gemini" if "gemini" in report_name else "local",
+                    clock="19:00 IST (controlled)"
+                    if report_name.endswith("dinner")
+                    else "wall time",
+                    **{
+                        k: int(info[k])
+                        for k in ("cases", "passed", "unsafe_cases", "mean_ms", "fallbacks")
+                    },
+                )
+            )
+        except (OSError, ValueError, TypeError, KeyError, OverflowError):
+            continue
+    return summaries
+
+
 @app.get("/api/dashboard")
 def dashboard(u=uid):
     with transaction() as db:
         require(db.get(User, u).role == "admin", "FORBIDDEN", 403)
-        rows = list(db.scalars(select(Event).order_by(Event.created.desc())))
+        rows = list(db.scalars(select(Event).order_by(Event.created.desc()).limit(5000)))
         metrics = [r.metrics for r in rows if r.action == "chat" and r.metrics]
         n = len(metrics)
 
@@ -455,7 +530,8 @@ def dashboard(u=uid):
             cost=total("cost") if n and all(m.get("cost") is not None for m in metrics) else None,
             errors=Counter(r.code for r in rows if r.code),
             recent=[r.code for r in rows if r.code][:12],
-            evaluations=[r.metrics for r in rows if r.action == "evaluation"][:10],
+            evaluations=[r.metrics for r in rows if r.action == "evaluation"][:10]
+            or local_reports(),
         )
 
 
@@ -503,6 +579,9 @@ async def events(req: Request, group: str | None = None, session=Depends(current
     return StreamingResponse(stream(), media_type="text/event-stream")
 
 
+app.include_router(conversation_routes(current))
+
+
 @app.post("/api/chat")
 async def chat(data: s.Chat, session=Depends(current)):
     from .chat import stream
@@ -513,10 +592,13 @@ async def chat(data: s.Chat, session=Depends(current)):
 app.router.routes.append(Route("/mcp", transport, methods=["GET", "POST", "DELETE"]))
 dist = ROOT / "frontend/dist"
 if dist.exists():
+    mimetypes.add_type("image/webp", ".webp")
+    if (dist / "dishes").is_dir():
+        app.mount("/dishes", StaticFiles(directory=dist / "dishes"))
     app.mount("/assets", StaticFiles(directory=dist / "assets"))
 
     @app.get("/{path:path}", include_in_schema=False)
     def web(path: str):
         if path.startswith(("api/", "mcp/")):
             raise Fault("NOT_FOUND", 404)
-        return FileResponse(dist / ("food.png" if path == "food.png" else "index.html"))
+        return FileResponse(dist / ("genie.svg" if path == "genie.svg" else "index.html"))

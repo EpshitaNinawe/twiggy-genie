@@ -1,0 +1,9 @@
+# AI assistance record
+
+See the [initial record](AI_USAGE.md). The student supplied the requirements, dataset access, configured key and reports of the Pune failure. The student states they created and pushed the repository. Codex inspected local behavior, reproduced requests with synthetic identities, implemented backend and UI changes, wrote automated tests, generated learning material and reviewed the results. Prior generated project artwork was retained. New image work was explicitly postponed. No external release or Git write was performed.
+
+Gemini was also used at runtime on synthetic and organizer text. It proposed structured fields and could order precomputed comparison facts. It had no database credentials, confirmation IDs or payment functions. Model responses were constrained and validated. Some requests timed out. The previous live evaluation scored 29/40. The new run scored 33/40. One separate timeout retry passed. Of four new browser searches two used Gemini and two used timeout fallback. Separate dinner retries returned one Gemini result and one timeout. Tests with monkeypatched model results are separate. Present only personally reviewed work as personal verification. Voice hardware, Docker and public deployment remain unverified.
+
+The student independently reported successful local Inspector authentication, discovery and search and identified the overlapping composer. Codex reproduced the focus defect in Edge, refined the interface and automated browser checks. The student explicitly accepted six unresolved catalogue cases for release. No answers or grading thresholds changed.
+
+The owner then requested saved conversation history before release. Codex implemented and tested account-scoped transcripts with a local database migration, and verified reload, sign-in, search, continuation and deletion in Edge. This did not require another provider evaluation or any food artwork.

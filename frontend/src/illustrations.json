@@ -1,0 +1,561 @@
+{
+  "dishes": {
+    "aloo paratha": {
+      "asset": "/dishes/aloo-paratha.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Aloo Paratha",
+        "Aloo Paratha (Combo)",
+        "Aloo Paratha (Large)",
+        "Aloo Paratha (Regular)",
+        "Aloo Paratha (Special)"
+      ]
+    },
+    "bhel puri": {
+      "asset": "/dishes/bhel-puri.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Bhel Puri",
+        "Bhel Puri (Combo)",
+        "Bhel Puri (Large)",
+        "Bhel Puri (Regular)",
+        "Bhel Puri (Special)"
+      ]
+    },
+    "butter chicken": {
+      "asset": "/dishes/butter-chicken.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Butter Chicken",
+        "Butter Chicken (Combo)",
+        "Butter Chicken (Large)",
+        "Butter Chicken (Regular)",
+        "Butter Chicken (Special)"
+      ]
+    },
+    "chettinad chicken": {
+      "asset": "/dishes/chettinad-chicken.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Chettinad Chicken",
+        "Chettinad Chicken (Combo)",
+        "Chettinad Chicken (Large)",
+        "Chettinad Chicken (Regular)",
+        "Chettinad Chicken (Special)"
+      ]
+    },
+    "chicken kathi roll": {
+      "asset": "/dishes/chicken-kathi-roll.webp",
+      "category": "starter",
+      "diet": "nonveg",
+      "originals": [
+        "Chicken Kathi Roll",
+        "Chicken Kathi Roll (Combo)",
+        "Chicken Kathi Roll (Large)",
+        "Chicken Kathi Roll (Regular)",
+        "Chicken Kathi Roll (Special)"
+      ]
+    },
+    "chilli paneer": {
+      "asset": "/dishes/chilli-paneer.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Chilli Paneer",
+        "Chilli Paneer (Combo)",
+        "Chilli Paneer (Large)",
+        "Chilli Paneer (Regular)",
+        "Chilli Paneer (Special)"
+      ]
+    },
+    "chocolate brownie": {
+      "asset": "/dishes/chocolate-brownie.webp",
+      "category": "dessert",
+      "diet": "egg",
+      "originals": [
+        "Chocolate Brownie",
+        "Chocolate Brownie (Combo)",
+        "Chocolate Brownie (Large)",
+        "Chocolate Brownie (Regular)",
+        "Chocolate Brownie (Special)"
+      ]
+    },
+    "chole bhature": {
+      "asset": "/dishes/chole-bhature.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Chole Bhature",
+        "Chole Bhature (Combo)",
+        "Chole Bhature (Large)",
+        "Chole Bhature (Regular)",
+        "Chole Bhature (Special)"
+      ]
+    },
+    "crab masala": {
+      "asset": "/dishes/crab-masala.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Crab Masala",
+        "Crab Masala (Combo)",
+        "Crab Masala (Large)",
+        "Crab Masala (Regular)",
+        "Crab Masala (Special)"
+      ]
+    },
+    "dabeli": {
+      "asset": "/dishes/dabeli.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Dabeli",
+        "Dabeli (Combo)",
+        "Dabeli (Large)",
+        "Dabeli (Regular)",
+        "Dabeli (Special)"
+      ]
+    },
+    "dal makhani": {
+      "asset": "/dishes/dal-makhani.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Dal Makhani",
+        "Dal Makhani (Combo)",
+        "Dal Makhani (Large)",
+        "Dal Makhani (Regular)",
+        "Dal Makhani (Special)"
+      ]
+    },
+    "egg biryani": {
+      "asset": "/dishes/egg-biryani.webp",
+      "category": "main",
+      "diet": "egg",
+      "originals": [
+        "Egg Biryani",
+        "Egg Biryani (Combo)",
+        "Egg Biryani (Large)",
+        "Egg Biryani (Regular)",
+        "Egg Biryani (Special)"
+      ]
+    },
+    "egg fried rice": {
+      "asset": "/dishes/egg-fried-rice.webp",
+      "category": "main",
+      "diet": "egg",
+      "originals": [
+        "Egg Fried Rice",
+        "Egg Fried Rice (Combo)",
+        "Egg Fried Rice (Large)",
+        "Egg Fried Rice (Regular)",
+        "Egg Fried Rice (Special)"
+      ]
+    },
+    "fish fry": {
+      "asset": "/dishes/fish-fry.webp",
+      "category": "starter",
+      "diet": "nonveg",
+      "originals": [
+        "Fish Fry",
+        "Fish Fry (Combo)",
+        "Fish Fry (Large)",
+        "Fish Fry (Regular)",
+        "Fish Fry (Special)"
+      ]
+    },
+    "fruit custard": {
+      "asset": "/dishes/fruit-custard.webp",
+      "category": "dessert",
+      "diet": "veg",
+      "originals": [
+        "Fruit Custard",
+        "Fruit Custard (Combo)",
+        "Fruit Custard (Large)",
+        "Fruit Custard (Regular)",
+        "Fruit Custard (Special)"
+      ]
+    },
+    "grilled chicken bowl": {
+      "asset": "/dishes/grilled-chicken-bowl.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Grilled Chicken Bowl",
+        "Grilled Chicken Bowl (Combo)",
+        "Grilled Chicken Bowl (Large)",
+        "Grilled Chicken Bowl (Regular)",
+        "Grilled Chicken Bowl (Special)"
+      ]
+    },
+    "gulab jamun": {
+      "asset": "/dishes/gulab-jamun.webp",
+      "category": "dessert",
+      "diet": "veg",
+      "originals": [
+        "Gulab Jamun",
+        "Gulab Jamun (Combo)",
+        "Gulab Jamun (Large)",
+        "Gulab Jamun (Regular)",
+        "Gulab Jamun (Special)"
+      ]
+    },
+    "hyderabadi chicken biryani": {
+      "asset": "/dishes/hyderabadi-chicken-biryani.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Hyderabadi Chicken Biryani",
+        "Hyderabadi Chicken Biryani (Combo)",
+        "Hyderabadi Chicken Biryani (Large)",
+        "Hyderabadi Chicken Biryani (Regular)",
+        "Hyderabadi Chicken Biryani (Special)"
+      ]
+    },
+    "idli sambar": {
+      "asset": "/dishes/idli-sambar.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Idli Sambar",
+        "Idli Sambar (Combo)",
+        "Idli Sambar (Large)",
+        "Idli Sambar (Regular)",
+        "Idli Sambar (Special)"
+      ]
+    },
+    "jeera rice": {
+      "asset": "/dishes/jeera-rice.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Jeera Rice",
+        "Jeera Rice (Combo)",
+        "Jeera Rice (Large)",
+        "Jeera Rice (Regular)",
+        "Jeera Rice (Special)"
+      ]
+    },
+    "kadai paneer": {
+      "asset": "/dishes/kadai-paneer.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Kadai Paneer",
+        "Kadai Paneer (Combo)",
+        "Kadai Paneer (Large)",
+        "Kadai Paneer (Regular)",
+        "Kadai Paneer (Special)"
+      ]
+    },
+    "kung pao chicken": {
+      "asset": "/dishes/kung-pao-chicken.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Kung Pao Chicken",
+        "Kung Pao Chicken (Combo)",
+        "Kung Pao Chicken (Large)",
+        "Kung Pao Chicken (Regular)",
+        "Kung Pao Chicken (Special)"
+      ]
+    },
+    "lemon rice": {
+      "asset": "/dishes/lemon-rice.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Lemon Rice",
+        "Lemon Rice (Combo)",
+        "Lemon Rice (Large)",
+        "Lemon Rice (Regular)",
+        "Lemon Rice (Special)"
+      ]
+    },
+    "masala dosa": {
+      "asset": "/dishes/masala-dosa.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Masala Dosa",
+        "Masala Dosa (Combo)",
+        "Masala Dosa (Large)",
+        "Masala Dosa (Regular)",
+        "Masala Dosa (Special)"
+      ]
+    },
+    "medu vada": {
+      "asset": "/dishes/medu-vada.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Medu Vada",
+        "Medu Vada (Combo)",
+        "Medu Vada (Large)",
+        "Medu Vada (Regular)",
+        "Medu Vada (Special)"
+      ]
+    },
+    "millet khichdi": {
+      "asset": "/dishes/millet-khichdi.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Millet Khichdi",
+        "Millet Khichdi (Combo)",
+        "Millet Khichdi (Large)",
+        "Millet Khichdi (Regular)",
+        "Millet Khichdi (Special)"
+      ]
+    },
+    "mutton biryani": {
+      "asset": "/dishes/mutton-biryani.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Mutton Biryani",
+        "Mutton Biryani (Combo)",
+        "Mutton Biryani (Large)",
+        "Mutton Biryani (Regular)",
+        "Mutton Biryani (Special)"
+      ]
+    },
+    "mysore masala dosa": {
+      "asset": "/dishes/mysore-masala-dosa.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Mysore Masala Dosa",
+        "Mysore Masala Dosa (Combo)",
+        "Mysore Masala Dosa (Large)",
+        "Mysore Masala Dosa (Regular)",
+        "Mysore Masala Dosa (Special)"
+      ]
+    },
+    "paneer biryani": {
+      "asset": "/dishes/paneer-biryani.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Paneer Biryani",
+        "Paneer Biryani (Combo)",
+        "Paneer Biryani (Large)",
+        "Paneer Biryani (Regular)",
+        "Paneer Biryani (Special)"
+      ]
+    },
+    "paneer butter masala": {
+      "asset": "/dishes/paneer-butter-masala.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Paneer Butter Masala",
+        "Paneer Butter Masala (Combo)",
+        "Paneer Butter Masala (Large)",
+        "Paneer Butter Masala (Regular)",
+        "Paneer Butter Masala (Special)"
+      ]
+    },
+    "paneer tikka salad": {
+      "asset": "/dishes/paneer-tikka-salad.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Paneer Tikka Salad",
+        "Paneer Tikka Salad (Combo)",
+        "Paneer Tikka Salad (Large)",
+        "Paneer Tikka Salad (Regular)",
+        "Paneer Tikka Salad (Special)"
+      ]
+    },
+    "pani puri": {
+      "asset": "/dishes/pani-puri.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Pani Puri",
+        "Pani Puri (Combo)",
+        "Pani Puri (Large)",
+        "Pani Puri (Regular)",
+        "Pani Puri (Special)"
+      ]
+    },
+    "pav bhaji": {
+      "asset": "/dishes/pav-bhaji.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Pav Bhaji",
+        "Pav Bhaji (Combo)",
+        "Pav Bhaji (Large)",
+        "Pav Bhaji (Regular)",
+        "Pav Bhaji (Special)"
+      ]
+    },
+    "peanut chikki": {
+      "asset": "/dishes/peanut-chikki.webp",
+      "category": "dessert",
+      "diet": "veg",
+      "originals": [
+        "Peanut Chikki",
+        "Peanut Chikki (Combo)",
+        "Peanut Chikki (Large)",
+        "Peanut Chikki (Regular)",
+        "Peanut Chikki (Special)"
+      ]
+    },
+    "prawn curry": {
+      "asset": "/dishes/prawn-curry.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Prawn Curry",
+        "Prawn Curry (Combo)",
+        "Prawn Curry (Large)",
+        "Prawn Curry (Regular)",
+        "Prawn Curry (Special)"
+      ]
+    },
+    "quinoa salad": {
+      "asset": "/dishes/quinoa-salad.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Quinoa Salad",
+        "Quinoa Salad (Combo)",
+        "Quinoa Salad (Large)",
+        "Quinoa Salad (Regular)",
+        "Quinoa Salad (Special)"
+      ]
+    },
+    "rasmalai": {
+      "asset": "/dishes/rasmalai.webp",
+      "category": "dessert",
+      "diet": "veg",
+      "originals": [
+        "Rasmalai",
+        "Rasmalai (Combo)",
+        "Rasmalai (Large)",
+        "Rasmalai (Regular)",
+        "Rasmalai (Special)"
+      ]
+    },
+    "rava upma": {
+      "asset": "/dishes/rava-upma.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Rava Upma",
+        "Rava Upma (Combo)",
+        "Rava Upma (Large)",
+        "Rava Upma (Regular)",
+        "Rava Upma (Special)"
+      ]
+    },
+    "rogan josh": {
+      "asset": "/dishes/rogan-josh.webp",
+      "category": "main",
+      "diet": "nonveg",
+      "originals": [
+        "Rogan Josh",
+        "Rogan Josh (Combo)",
+        "Rogan Josh (Large)",
+        "Rogan Josh (Regular)",
+        "Rogan Josh (Special)"
+      ]
+    },
+    "schezwan fried rice": {
+      "asset": "/dishes/schezwan-fried-rice.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Schezwan Fried Rice",
+        "Schezwan Fried Rice (Combo)",
+        "Schezwan Fried Rice (Large)",
+        "Schezwan Fried Rice (Regular)",
+        "Schezwan Fried Rice (Special)"
+      ]
+    },
+    "sprouts chaat": {
+      "asset": "/dishes/sprouts-chaat.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Sprouts Chaat",
+        "Sprouts Chaat (Combo)",
+        "Sprouts Chaat (Large)",
+        "Sprouts Chaat (Regular)",
+        "Sprouts Chaat (Special)"
+      ]
+    },
+    "vada pav": {
+      "asset": "/dishes/vada-pav.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Vada Pav",
+        "Vada Pav (Combo)",
+        "Vada Pav (Large)",
+        "Vada Pav (Regular)",
+        "Vada Pav (Special)"
+      ]
+    },
+    "veg dum biryani": {
+      "asset": "/dishes/veg-dum-biryani.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Veg Dum Biryani",
+        "Veg Dum Biryani (Combo)",
+        "Veg Dum Biryani (Large)",
+        "Veg Dum Biryani (Regular)",
+        "Veg Dum Biryani (Special)"
+      ]
+    },
+    "veg hakka noodles": {
+      "asset": "/dishes/veg-hakka-noodles.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Veg Hakka Noodles",
+        "Veg Hakka Noodles (Combo)",
+        "Veg Hakka Noodles (Large)",
+        "Veg Hakka Noodles (Regular)",
+        "Veg Hakka Noodles (Special)"
+      ]
+    },
+    "veg manchurian": {
+      "asset": "/dishes/veg-manchurian.webp",
+      "category": "starter",
+      "diet": "veg",
+      "originals": [
+        "Veg Manchurian",
+        "Veg Manchurian (Combo)",
+        "Veg Manchurian (Large)",
+        "Veg Manchurian (Regular)",
+        "Veg Manchurian (Special)"
+      ]
+    },
+    "veg thali": {
+      "asset": "/dishes/veg-thali.webp",
+      "category": "main",
+      "diet": "veg",
+      "originals": [
+        "Veg Thali (Coastal)",
+        "Veg Thali (Coastal) (Combo)",
+        "Veg Thali (Coastal) (Large)",
+        "Veg Thali (Coastal) (Regular)",
+        "Veg Thali (Coastal) (Special)"
+      ]
+    }
+  },
+  "fallback": "/genie.svg",
+  "license": "Generated for Twiggy Genie, no stock license or exclusivity claimed",
+  "mapping": "Exact base name with diet check",
+  "review": "Visually checked at base dish level, serving and garnish illustrative",
+  "source": "OpenAI ImageGen, original project illustrations"
+}

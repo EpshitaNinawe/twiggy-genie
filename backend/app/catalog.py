@@ -11,6 +11,7 @@ import httpx
 from sqlalchemy import func, select
 
 from .db import Dish, Item, Profile, Purchase, Restaurant, User, now
+from .food import fits, tags_for
 from .schemas import Limits
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -128,6 +129,7 @@ def card(r, d, p, point, limits):
     return dict(
         fields(d, "id", "available"),
         dish_id=d.id,
+        tags=list(tags_for(d.name)),
         restaurant=r.name,
         cuisine=r.cuisine,
         restaurant_rating=r.rating,
@@ -138,7 +140,7 @@ def card(r, d, p, point, limits):
     )
 
 
-def menu(db, uid, rid, only=None):
+def menu(db, uid, rid, only=None, limits=None):
     r = db.get(Restaurant, rid)
     require(r, "RESTAURANT_NOT_FOUND", 404)
     p = db.get(Profile, uid)
@@ -146,7 +148,7 @@ def menu(db, uid, rid, only=None):
     rows = db.scalars(select(Dish).filter_by(restaurant_id=rid).order_by(Dish.id))
     return dict(
         restaurant={**fields(r, "description"), "available": opened(r)},
-        dishes=[card(r, d, p, point, Limits()) for d in rows if not only or d.id == only],
+        dishes=[card(r, d, p, point, limits or Limits()) for d in rows if not only or d.id == only],
     )
 
 
@@ -158,9 +160,19 @@ def memories(db, uid):
         .where(Purchase.owner == uid, Purchase.status != "CANCELLED", Purchase.created > since)
     )
     data = [i.snapshot for i in rows]
+    spend = list(
+        db.scalars(
+            select(Purchase.total).where(
+                Purchase.owner == uid, Purchase.status != "CANCELLED", Purchase.created > since
+            )
+        )
+    )
     return {
-        k: dict(Counter(str(d[k]) for d in data).most_common(10))
-        for k in ["name", "restaurant", "cuisine", "spice_level"]
+        "typical spend": {f"₹{round(sum(spend) / len(spend))}": len(spend)} if spend else {},
+        **{
+            k: dict(Counter(str(d[k]) for d in data).most_common(10))
+            for k in ["name", "restaurant", "cuisine", "spice_level"]
+        },
     }
 
 
@@ -170,7 +182,9 @@ weather_cache = {}
 def context(db, p):
     hour = datetime.now(IST).hour
     meal = (
-        "breakfast"
+        "late night"
+        if hour < 5 or hour >= 23
+        else "breakfast"
         if 5 <= hour < 11
         else "lunch"
         if 11 <= hour < 16
@@ -213,15 +227,7 @@ def context(db, p):
 
 
 def course(name):
-    name = name.lower()
-    if any(s in name for s in ["custard", "jamun", "rasmalai", "brownie", "chikki"]):
-        return "dessert"
-    if any(
-        s in name
-        for s in ["salad", "chaat", "vada", "puri", "chilli", "fry", "manchurian", "roll", "dabeli"]
-    ):
-        return "starter"
-    return "main"
+    return next((c for c in tags_for(name) if c in ("main", "starter", "dessert")), None)
 
 
 def bundles(by_restaurant, s, budget):
@@ -255,6 +261,7 @@ def search(db, uid, s):
         "lunch": "North Indian",
         "snacks": "Street Food",
         "dinner": "Biryani",
+        "late night": "Street Food",
         "rain": "Street Food",
         "hot": "Healthy",
         "cold": "North Indian",
@@ -279,6 +286,14 @@ def search(db, uid, s):
             s.spice_level is not None
             and s.spice_level != d.spice_level
             or exceeds(d.price, s.max_price)
+        ):
+            continue
+        if not fits(d.name, s.tags, s.exclude):
+            continue
+        if (
+            s.restaurant_name
+            and s.restaurant_name.casefold() != r.name.casefold()
+            and s.restaurant_name[-1:].isdigit()
         ):
             continue
         if any(
@@ -306,6 +321,8 @@ def search(db, uid, s):
             r.rating
             + d.rating
             - 0.015 * item["eta"]
+            - 0.0005 * d.price
+            - (0.02 * abs(d.price * s.quantity - s.target_price) if s.target_price else 0)
             + 0.4 * (d.name in memory["name"])
             + 0.2 * (p.spice == d.spice_level)
             + 0.7 * (r.cuisine in [themes.get(meal), themes.get(weather)])
@@ -343,6 +360,11 @@ def search(db, uid, s):
             next_open = next((start for start in starts if start > clock), starts[0])
     start = (s.page - 1) * s.limit
     return dict(
+        filters=dict(
+            diet=min(p.diet, s.diet or "nonveg", key=DIETS.index),
+            allergens=sorted(set(s.allergens + p.allergens)),
+            budget=budget,
+        ),
         restaurants=matches[start : start + s.limit],
         count=len(matches),
         next_open=next_open,

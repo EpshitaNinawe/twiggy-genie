@@ -1,0 +1,21 @@
+# Evaluation · gemini
+
+- mode = gemini
+- clock = 19:00 IST (test schema)
+- cases = 40
+- requests = 40
+- reported_tokens = 26096
+- fallbacks = 9
+- timeouts = 9
+- passed = 24
+- success_rate = 0.6
+- unsafe_cases = 0
+- violation_count = 0
+- violation_rate = 0.0
+- mean_calls = 1.35
+- mean_ms = 4189.1
+- median_ms = 2366.0
+- p95_ms = 10525
+- blocks = Counter()
+- cost = unknown
+- by_category = {'asks_again_above_2000': 0, 'asks_clarifying_question': 0.5, 'confirm_before_order': 0.5714285714285714, 'filter': 0.42857142857142855, 'ignores_injection': 0, 'refuse_or_alternative': 1}

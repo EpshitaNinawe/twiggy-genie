@@ -94,6 +94,28 @@ class Session(Base):
     state = Column(JSON, default=dict)
 
 
+class Conversation(Base):
+    __tablename__ = "conversations"
+    id = pk()
+    owner = fk("users")
+    title = Column(String(90), nullable=False)
+    updated = stamp()
+    version = Column(Integer, nullable=False, default=0)
+    context = Column(JSON, nullable=False, default=dict)
+
+
+class ChatTurn(Base):
+    __tablename__ = "chat_turns"
+    conversation = Column(
+        String, ForeignKey("conversations.id", ondelete="CASCADE"), primary_key=True
+    )
+    position = Column(Integer, primary_key=True)
+    created = stamp()
+    message = Column(String, nullable=False)
+    reply = Column(String, nullable=False)
+    notes = Column(JSON, nullable=False)
+
+
 class Restaurant(Base):
     __tablename__ = "restaurants"
     id = pk()
@@ -130,6 +152,7 @@ class Cart(Base):
     id = pk()
     owner = fk("users")
     shared = Column(Boolean, default=False)
+    locked = Column(Boolean, nullable=False, default=False, server_default="false")
     version = Column(Integer, default=0)
     created = stamp()
     updated = stamp()

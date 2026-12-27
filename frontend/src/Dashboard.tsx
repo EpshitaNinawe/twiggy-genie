@@ -6,7 +6,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { useData } from "./api";
+import { useData, human } from "./api";
 import { Load } from "./common";
 export default function Dashboard() {
   const q = useData("/dashboard"),
@@ -17,7 +17,7 @@ export default function Dashboard() {
         <>
           <h2>Agent operations</h2>
           <p>Execution outcomes · separate from evaluated task success</p>
-          <div className="cards">
+          <div className="cards metrics">
             {[
               "requests",
               "successful",
@@ -29,13 +29,16 @@ export default function Dashboard() {
               "cost",
             ].map((k) => (
               <div key={k} className="form">
-                <b>{k}</b>
+                <b>
+                  {human(k)}
+                  {k === "latency" ? " (ms)" : k === "cost" ? " (USD)" : ""}
+                </b>
                 {d[k] ?? "Unknown"}
               </div>
             ))}
           </div>
           <h3>Rejected operations and errors</h3>
-          <ResponsiveContainer height={240}>
+          <ResponsiveContainer minWidth={0} height={240}>
             <BarChart
               data={Object.entries(d.errors).map(([name, value]) => ({
                 name,
@@ -52,7 +55,13 @@ export default function Dashboard() {
           <h3>Recorded evaluations</h3>
           {d.evaluations.map((x: any, i: number) => (
             <p key={i}>
-              {x.mode} · {x.passed}/{x.cases} passed · {x.unsafe_cases} unsafe
+              {x.mode} {x.clock} · {x.passed}/{x.cases} passed ·{" "}
+              {x.unsafe_cases} unsafe{" "}
+              {x.mean_ms != null && (
+                <>
+                  · {Math.round(x.mean_ms)} ms · {x.fallbacks} fallbacks
+                </>
+              )}
             </p>
           ))}
         </>

@@ -108,8 +108,77 @@ The worker takes due rows with FOR UPDATE SKIP LOCKED. Each transition adds the 
 ## Guardrails and limits
 * Restaurant text is untrusted and description fields are withheld. The model sees a request and an allowlisted schema. A separate comparison stream may see generated numeric facts. No provider response can submit an order.
 * An open restaurant must satisfy its boolean flag and IST schedule. City-only delivery uses the arithmetic mean of all restaurant coordinates in that city. A paired profile location overrides it. Travel minutes equal the ceiling of Haversine kilometres times 60 divided by 24. Maximum preparation allows parallel cooking. These are estimates.
-* Request restrictions tighten the active cart. Profile rules always apply. Group checks use every participant's diet and exclusions and the host's full cap. See [security](docs/SECURITY.md).
+* Search limits live in the authenticated session. An explicit cart edit or preview tightens persistent rules. Profile rules always apply. Group checks use every participant's diet and exclusions and the host's full cap. See [security](docs/SECURITY.md).
 * The evaluation process reads private cases, provisions fresh identities and checks real HTTP/MCP outcomes. Only sanitized reports are publishable. A separate test harness can fix catalogue time in an isolated database schema.
 * A single-origin Docker image serves React and the ASGI app. An alternative Compose topology proxies /api from Nginx to FastAPI and exposes MCP directly. Run private seeding outside public builds. Hosted deployment remains unverified.
 
 See [decisions](docs/DECISIONS.md), [database](docs/DATABASE.md), [agent](docs/AGENT.md), [deployment](docs/DEPLOYMENT.md) and [feature evidence](docs/FEATURE_STATUS.md). Improve with distributed chat serialization, durable job alerts, precise coordinates, OAuth, stronger model validation and domain-reviewed evaluation grading.
+
+## Interpretation and matching
+
+```mermaid
+flowchart TD
+    U[Text or edited voice transcript] --> L[Script detection and normalized spans]
+    L --> P[Typed Plan]
+    U --> G[Optional Gemini function]
+    G --> V[Validate and reconcile]
+    P --> V
+    V --> A[Application action policy]
+    A --> M[Authenticated MCP client]
+    M --> S[Shared commerce service]
+    S --> F[City, open hours, diet and allergen filters]
+    D[Menu row and base name] --> T[Reviewed dish tags]
+    T --> H[Category, exclusions, spice, price and ETA]
+    F --> H
+    H --> R[Rank eligible candidates]
+    R --> C[Validate returned cards]
+    C --> B[React cards and existing local artwork]
+```
+
+Session state holds limits, last results, references and an optional proof. The SDK bearer is short-lived and removed after a turn. Signup and login return an HttpOnly session cookie. The evaluator creates a separate user per request. Role-gated reports read only aggregate local summaries or manually imported events. One process owns the busy set and simulator. See [design trade-offs](docs/AGENT.md).
+
+```mermaid
+sequenceDiagram
+    participant H as Diner
+    participant A as Genie
+    participant M as MCP
+    participant D as PostgreSQL
+    H->>A: Show or edit a meal
+    A->>M: Search or explicit edit
+    M->>D: Read or validate and commit
+    H->>A: Preview
+    A->>M: preview_order
+    M->>D: Snapshot with expiring proof
+    M-->>A: Details and proof
+    A-->>H: Visible receipt
+    H->>A: Explicit approval
+    A->>M: place_order
+    opt Above ₹2000
+        M-->>A: One-use challenge
+        A-->>H: Show amount again
+        H->>A: Separate approval
+        A->>M: Same proof and challenge
+    end
+    M->>D: Lock cart then proof, revalidate and consume atomically
+    D-->>H: Order and simulator status via authenticated SSE
+```
+
+Host lock changes the shared version and prevents edits and joins. Item owners control contributions. The host alone reviews and places. After checkout the lock clears. Scheduled jobs validate the captured version and generate previews only. Existing local asset routing is independent of checkout. [Deployment](docs/DEPLOYMENT.md) remains a design proposal.
+
+## Browser and hosted boundaries
+
+Each signed-in browser session can point to one active conversation. One user owns many conversations. Each conversation has ordered chat_turns keyed by conversation and position. The server saves each completed browser turn with the agent's reply and a compact list of display facts. The thread stores reusable filters, limits, quantities and dish choices. The client sends the current ID and revision with its next turn to reject stale tabs. The server checks ownership using the authenticated user on every operation. Reopening a chat discards pending confirmation capabilities. The UI renders old receipts as text. The session stays separate from the durable history and deletion cascades to saved turns.
+
+The textarea and toolbar occupy separate rows. Chat consumes NDJSON, stops through AbortController and marks interrupted tool traces. Cart mutation responses update the matching TanStack Query entry. SSE compares cart versions and order and schedule summaries. The browser retires stale receipts and the server revalidates owner, version, TTL, challenge and consumption inside the purchase transaction. An unanchored quantity proposal can trigger clarification on model disagreement. Model output cannot authorize a write.
+
+```mermaid
+flowchart LR
+    Browser -->|HTTPS and session cookie| Web[Render Free Docker service]
+    Inspector -->|HTTPS Bearer /mcp| Web
+    Web -->|Authenticated loopback /mcp| Web
+    Web -->|PostgreSQL over TLS| PG[(Neon Free)]
+    Web -->|Structured request| Gemini
+    Workstation -->|Private first migration and seed| PG
+```
+
+This is the selected target topology. React assets and FastAPI share one origin. Only content-hashed assets receive the immutable cache policy. API responses remain private. Production disables interactive OpenAPI and checks the simulator every five seconds while awake. Local and hosted verification are recorded separately.

@@ -23,6 +23,12 @@ jobs:
         with:
           node-version: "22"
       - run: python scripts/scan.py
+      - name: Verify production Docker image and Compose configuration
+        run: |
+          docker build -f backend/Dockerfile -t twiggy:ci .
+          touch .env
+          POSTGRES_PASSWORD=temporary-ci docker compose config --quiet
+          docker run --rm --entrypoint sh twiggy:ci -c 'test -s /srv/frontend/dist/index.html && test ! -e /srv/.env && test ! -e /srv/data/raw'
       - run: pip install -r backend/requirements.txt
       - working-directory: backend
         run: |

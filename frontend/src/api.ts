@@ -18,6 +18,8 @@ export async function api(
     headers: { "Content-Type": "application/json", "X-Twiggy": "1" },
     body: JSON.stringify(body),
   });
+  if (!res.headers.get("content-type")?.includes("json"))
+    throw Error("Service unavailable. Please try again.");
   const data = await res.json();
   if (!res.ok) throw Error(human(data.code || "Something went wrong"));
   return data;
@@ -29,7 +31,11 @@ export const refresh = () => client.invalidateQueries();
 export async function act(path: string, body?: unknown, method?: string) {
   try {
     const res = await api(path, body, method);
-    await refresh();
+    if (path.startsWith("/favorites/"))
+      await client.invalidateQueries({ queryKey: ["/favorites"] });
+    else if (path.startsWith("/cart") && res.items)
+      client.setQueryData([path], res);
+    else if (path !== "/token") await refresh();
     return res;
   } catch (e) {
     notify((e as Error).message);
@@ -56,6 +62,8 @@ export type Food = {
   eligible: boolean;
   reason?: string;
   rating: number;
+  prep_minutes: number;
+  tags?: string[];
   score?: number;
 };
 export type Line = Food & {
@@ -65,6 +73,7 @@ export type Line = Food & {
   mine: boolean;
 };
 export type Cart = {
+  locked: boolean;
   items: Line[];
   budget: number;
   total: number;

@@ -11,3 +11,5 @@ Read all six files under data/raw. README.md specifies IDs, units, static availa
 ## Availability checks from evaluation diagnosis
 
 At 00:45 IST the static flag and schedule together leave four open restaurants each in Mumbai, Hyderabad and Chennai and none in Bengaluru, Delhi or Pune. At 19:00 the totals are 18 in Bengaluru, Delhi and Mumbai, and 19 in Hyderabad, Chennai and Pune. No price or availability override is appropriate. Some sample tasks request a dish unavailable in the specified city, or a restaurant name that does not match the source ID. Preserve the original identifier. Offer alternatives only with explicit user choice.
+
+The [derived descriptor report](DISH_CLASSIFICATION_REPORT.md) covers 46 normalized names and every menu row. “Veg Thali (Coastal) (Large)” demonstrates two suffixes. Dinner sample exclusions were checked against open-city menus. No eligible chicken biryani in Pune or Delhi and no eligible vegetarian, tree-nut-excluding dessert in Mumbai or Hyderabad were found for the corresponding samples.

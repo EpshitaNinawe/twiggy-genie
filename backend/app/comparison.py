@@ -31,6 +31,7 @@ async def compare(options, send, metrics):
         from google import genai
         from google.genai import types
 
+        metrics["requests"] = metrics.get("requests", 0) + 1
         try:
             async with asyncio.timeout(12):
                 async with genai.Client(
@@ -67,6 +68,7 @@ async def compare(options, send, metrics):
                     else:
                         metrics["cost"] = None
         except Exception:
+            metrics["comparison_fallback"] = True
             metrics["cost"] = None
     for line in allowed:
         publish(line)

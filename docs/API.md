@@ -4,6 +4,11 @@ Local API at http://127.0.0.1:8000 with interactive request models at /docs and 
 |Method and path|Request → result|
 |---|---|
 |GET /health, /ready|Process liveness, then exact catalogue counts|
+|GET /api/chats|Browser only. Optional q searches titles and offset pages through 30 entries at a time.|
+|GET /api/chats/current|Most recent 30 turns for the current browser thread, or null.|
+|GET /api/chats/{id}?before=N|Earlier messages in the owner's conversation.|
+|POST /api/chats/{id}/open|Select the owner's thread and restore conversational context without confirmation capabilities.|
+|DELETE /api/chats/{id}|Permanently delete the owner's transcript and clear session pointers. Cart and orders are independent.|
 |POST /api/signup|name, email, password (10–128), profile → cookie|
 |POST /api/login, /api/logout|email/password → cookie, logout revokes current session|
 |GET /api/me, PUT /api/profile|Read name/role/profile, replace profile → current cart issues|
@@ -19,14 +24,15 @@ Local API at http://127.0.0.1:8000 with interactive request models at /docs and 
 |GET /api/favorites, POST /api/favorites/{id}|List and toggle a dish or restaurant|
 |GET or DELETE /api/memory|Order-derived frequencies or advance the memory cutoff|
 |GET or POST /api/groups|List memberships or issue a host invitation with budget|
+|PUT /api/groups/{group}/lock?locked=true|Host freezes edits and joins. Set false to unlock. Changes invalidate old proofs.|
 |POST /api/groups/join|invite → shared cart ID|
 |DELETE /api/groups/{id}|Revoke link. Optional member query also removes that participant and lines.|
 |GET or POST /api/schedules|Last ten jobs or submit due as Unix seconds within 30 days|
 |GET /api/events|Authenticated SSE snapshots of cart version, order states and ready schedules|
 |GET /api/activity, /api/dashboard|Private actions, admin aggregate metrics|
-|POST /api/chat|message, optional reset → newline-delimited tool, choices, meals, text, preview, warning, order, cart, error and end events|
+|POST /api/chat|message, optional reset, language (auto, en, hi, hinglish) and preview_ref for browser approval → newline-delimited intent, tool, choices, comparison, meals, text, preview, warning, order, cart, error and end events|
 
-Use ?group=ID on cart, events and preview for shared shopping. Confirmation binds the cart automatically. A profile requires city and diet. Optional fields are address, paired lat/lng, allergens array, budget and spice. Search supports query, restaurant_name, dish_name, cuisine, city, min_rating, min_price, max_price, spice_level, min_spice, max_spice, diet, allergens, budget, max_eta, quantity, page, limit, sort, courses and context. Budget is inclusive. Eligibility and availability differ. A closed menu can be inspected.
+Use ?group=ID on cart, events and preview for shared shopping. Confirmation binds the cart automatically. A profile requires city and diet. Optional fields are address, paired lat/lng, allergens array, budget and spice. Search supports tags (all required), exclude, target_price (soft), query, restaurant_name, dish_name, cuisine, city, min_rating, min_price, max_price, spice_level, min_spice, max_spice, diet, allergens, budget, max_eta, quantity, page, limit, sort, courses and context. Budget is inclusive. Eligibility and availability differ. A closed menu can be inspected.
 
 Example edit payloads
 ```json

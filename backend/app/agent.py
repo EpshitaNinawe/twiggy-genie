@@ -3,12 +3,21 @@
 import re
 from collections import Counter
 from datetime import datetime
+from time import monotonic
 from zoneinfo import ZoneInfo
 
 from .comparison import compare
+from .food import base, valid
+from .language import language
 from .planner import interpret
+from .schemas import Search
 
 APPROVE = {
+    "haan",
+    "yes",
+    "हाँ",
+    "हां",
+    "पुष्टि करें",
     "confirm",
     "yes, confirm",
     "place it",
@@ -17,7 +26,17 @@ APPROVE = {
     "haan order karo",
     "हाँ पुष्टि करें",
 }
-REJECT = {"reject", "no", "no thanks", "nahi", "nahi karo", "cancel preview", "नहीं"}
+REJECT = {
+    "nahi rehne do",
+    "नहीं रहने दो",
+    "reject",
+    "no",
+    "no thanks",
+    "nahi",
+    "nahi karo",
+    "cancel preview",
+    "नहीं",
+}
 
 
 def stricter(state, p):
@@ -38,17 +57,37 @@ async def respond(text, state, session, send, metrics):
         if metrics["calls"] >= 7:
             raise RuntimeError
         metrics["calls"] += 1
-        send("tool", name=name, status="running")
-        result = await session.call_tool(name, args)
+        info = dict(name=name, call_id=metrics["calls"], operation=args.get("operation"))
+        start = monotonic()
+        send("tool", **info, status="running")
+        try:
+            result = await session.call_tool(name, args)
+        except Exception:
+            send("tool", **info, status="failed")
+            raise
         data = {k: v for k, v in (result.structuredContent or {}).items() if v is not None}
         ok = data.get("ok", False)
-        send("tool", name=name, status="done" if ok else "blocked", code=data.get("code"))
+        send(
+            "tool",
+            **info,
+            ms=round(1000 * (monotonic() - start)),
+            status="done" if ok else "blocked",
+            code=data.get("code"),
+        )
         if not ok and not data.get("challenge"):
             metrics["success"] = False
             raise Blocked(data.get("code", "INVALID_INPUT"))
         return data
 
-    t = text.lower().strip(" .!")
+    t = text.lower().strip(" .!।")
+    lang = metrics.get("language", "auto")
+    if lang == "auto":
+        lang = language(text)
+    metrics.update(provider="command", language=lang)
+
+    def say(en, hi, mixed):
+        return hi if lang == "hi" else mixed if lang == "hinglish" else en
+
     pending = state.pop("pending", None)
     if t == "/reset":
         if pending:
@@ -56,7 +95,7 @@ async def respond(text, state, session, send, metrics):
                 await call("preview_order", reject_id=pending["confirmation_id"])
             except Blocked:
                 pass
-        await call("add_to_cart", operation="reset_empty")
+
         state.clear()
         return "New conversation started."
     if pending and t in APPROVE:
@@ -67,7 +106,11 @@ async def respond(text, state, session, send, metrics):
             return f"High-value order of ₹{result['total']}. Confirm a second time to place it."
         state.clear()
         send("order", data=result)
-        return "Order placed. Track it here."
+        return say(
+            "Order placed. Track it here.",
+            "ऑर्डर हो गया। यहाँ स्थिति देखें।",
+            "Order ho gaya. Yahan track karein.",
+        )
     if pending:
         try:
             await call("preview_order", reject_id=pending["confirmation_id"])
@@ -75,27 +118,118 @@ async def respond(text, state, session, send, metrics):
             if str(exc) not in ("CART_CHANGED", "INVALID_CONFIRMATION", "CONFIRMATION_EXPIRED"):
                 raise
     if t in REJECT:
-        return "No order was placed. Your cart is unchanged."
+        return say(
+            "No order was placed. Your cart is unchanged.",
+            "ऑर्डर नहीं किया। कार्ट वही है।",
+            "Order nahi kiya. Cart wahi hai.",
+        )
     if t in APPROVE:
-        return "Please ask for a fresh preview before confirming."
-    if re.fullmatch(r"(?:cancel (?:my |the )?order|order cancel karo|mera order cancel karo)", t):
-        o = await call("track_order")
-        send("order", data=await call("cancel_order", order_id=o["order_id"]))
-        return "Order cancelled."
-    p = await interpret(text, metrics)
+        return say(
+            "Please ask for a fresh preview before confirming.",
+            "पहले ऑर्डर का प्रीव्यू देखें।",
+            "Pehle order ka preview dekhein.",
+        )
+    p = await interpret(text, metrics, grounded=bool(pending or state.get("last")))
     action = p.action
     limits = stricter(state, p)
-    if p.diet or p.allergens or p.budget is not None or p.max_eta:
-        await call("add_to_cart", operation="restrict", **limits)
     if action not in ("add", "replace"):
         state.pop("replace", None)
+    if action == "decline":
+        return say("No changes made.", "कोई बदलाव नहीं हुआ।", "Koi change nahi kiya.")
+    if action == "cancel":
+        o = await call("track_order")
+        send("order", data=await call("cancel_order", order_id=o["order_id"]))
+        return say("Order cancelled.", "ऑर्डर रद्द हुआ।", "Order cancel ho gaya.")
+    if action == "details" or (
+        action == "compare" and state.get("choices") and not p.tags and not p.dish_name
+    ):
+        options = state.get("choices", [])
+        if p.index >= len(options):
+            return say("Which dish should I show?", "कौन सा खाना दिखाऊँ?", "Kaunsa dish dikhaun?")
+        if action == "compare":
+            if len(options) < 2:
+                return "I need two matching dishes to compare."
+            send("comparison", data=options)
+            await compare(options, send, metrics)
+            return "Compared the last listed options."
+        chosen = options[p.index]
+        menu = await call("get_menu", restaurant_id=chosen["restaurant_id"])
+        match = next(
+            (
+                d
+                for d in menu["dishes"]
+                if d["dish_id"] == chosen["dish_id"]
+                and valid(d, Search(**state.get("filters", {})))
+            ),
+            None,
+        )
+        if not match:
+            return say("That option is unavailable.", "यह उपलब्ध नहीं है।", "Yeh available nahi hai.")
+        state["choices"] = [match]
+        send("choices", data=[match], limits=limits, heading="Dish details")
+        return (
+            f"{match['name']} · ₹{match['price']} · {match['eta']} min · "
+            + say("Listed allergens", "दर्ज एलर्जी", "Listed allergens")
+            + " · "
+            + (
+                ", ".join(match["allergens"]) or "—"
+                if match["allergens"] is not None
+                else "Unknown"
+            )
+        )
+    if action == "search" and p.budget is not None and p.budget > limits["budget"]:
+        return say(
+            "A lower budget is active. Start a new chat to change it. Cart and profile caps still apply.",
+            "कम बजट लागू है। बदलाव के लिए नई चैट शुरू करें।",
+            "Pehle ka budget kam hai. Badalne ke liye new chat shuru karein.",
+        )
+    if action == "search" and state.get("filters"):
+        prev = Search(**state["filters"])
+        if "same restaurant" in p.normal and state.get("choices"):
+            p.restaurant_name = state["choices"][0]["restaurant"]
+        if not (p.dish_name or p.tags or p.cuisine or p.restaurant_name or p.courses or p.query):
+            if not p.exclude and not (p.min_spice and "sweet" in prev.tags):
+                p.tags = prev.tags
+                p.dish_name = prev.dish_name
+                p.cuisine = prev.cuisine
+                p.restaurant_name = prev.restaurant_name
+            if prev.max_price is not None and not p.exclude:
+                p.max_price = min(
+                    prev.max_price, p.max_price if p.max_price is not None else prev.max_price
+                )
+            if not p.explicit_qty and p.people == 1:
+                p.quantity = prev.quantity
+            if not p.min_spice and p.max_spice == 5:
+                p.min_spice, p.max_spice = prev.min_spice, prev.max_spice
+        p.exclude = [
+            x
+            for x in dict.fromkeys(prev.exclude + p.exclude)
+            if x not in p.tags and x != p.dish_name
+        ]
+        if "same restaurant" in p.normal and state.get("choices"):
+            p.exclude.append(state["choices"][0]["name"])
     state["people"] = p.people
+    if action != "search":
+        send("intent", action=action, language=lang, **p.search_args())
     if action == "clarify":
-        return "What dish, cuisine or budget would you like?"
+        if "quantity" in p.normal.split():
+            return say(
+                "What quantity should I use?", "कितनी मात्रा चाहिए?", "Kitni quantity chahiye?"
+            )
+        if p.explicit_qty:
+            return say("Which item should I change?", "कौन सा आइटम बदलूँ?", "Kaunsa item badlun?")
+        return say(
+            "What dish, cuisine or budget would you like?",
+            "आपको क्या चाहिए और बजट कितना है?",
+            "Kya khana hai ya kitna budget hai?",
+        )
     if action == "track":
         o = await call("track_order")
         send("order", data=o)
-        return "Order status · " + o["status"].replace("_", " ").lower()
+        return (
+            say("Order status · ", "ऑर्डर की स्थिति · ", "Aapka order · ")
+            + o["status"].replace("_", " ").lower()
+        )
     if action == "preview":
         try:
             result = await call("preview_order", **limits)
@@ -108,26 +242,29 @@ async def respond(text, state, session, send, metrics):
                 "ALLERGEN_CONFLICT",
             ):
                 raise
-            current = await call("view_cart")
-            old = next((i for i in current["items"] if not i["eligible"]), current["items"][0])
-            alternatives = await call("search_restaurants", **limits, sort="price", limit=3)
-            choices = [r["matches"][0] for r in alternatives["restaurants"]]
-            if not choices:
-                return "Checkout blocked. No eligible alternative is currently open."
-            state.update(choices=choices, quantity=1)
-            if str(exc) != "RESTAURANT_CLOSED":
-                state["replace"] = old["dish_id"]
-            send("choices", data=choices, limits=limits)
-            return f"{old['name']} was ₹{old['price']}. Review these options. Clear the cart before switching restaurants, then add a choice and preview again."
+            return say(
+                "Preview blocked. Check the cart before choosing a replacement.",
+                "प्रीव्यू नहीं बन सका। कार्ट जाँचें।",
+                "Preview nahi bana. Cart check karein.",
+            )
         state["pending"] = {"confirmation_id": result.pop("confirmation_id")}
         send("preview", data=result)
-        return "Review the items and delivery details. Confirm to place this order or reject to keep shopping."
-    if action in ["cart", "set", "remove", "replace", "repeat", "add"] or p.sort == "price":
+        return say(
+            "Check your order and address. Confirm to place it or reject to keep shopping.",
+            "ऑर्डर और पता जाँचें। पुष्टि करें या मना करें।",
+            "Order aur address check karein. Confirm ya reject karein.",
+        )
+    items = []
+    if action in ["cart", "set", "increase", "decrease", "remove", "replace", "repeat", "add"] or (
+        p.sort in ("price", "eta")
+        and not state.get("choices")
+        and ("isse" in p.normal or "than" in p.normal)
+    ):
         cart = await call("view_cart", memory=action == "repeat")
         items = cart["items"]
         if action == "cart":
             send("cart", data=cart)
-            return f"Your cart totals ₹{cart['total']}."
+            return say("Your cart total", "कार्ट का कुल", "Cart ka total") + f" · ₹{cart['total']}"
         if action == "repeat":
             prior = cart["previous"]
             if "friday" in t:
@@ -153,6 +290,9 @@ async def respond(text, state, session, send, metrics):
                 if "usual" in t
                 else prior[0]
             )
+            if p.normal.startswith("history "):
+                send("cart", data=best)
+                return "This is your previous meal. Say reorder to check current availability and add it."
             send(
                 "cart",
                 data=await call(
@@ -164,10 +304,28 @@ async def respond(text, state, session, send, metrics):
                 ),
             )
             return "Rechecked your past meal and added it. Ask for a preview when ready."
-        if action in ["set", "remove", "replace"]:
+        if action in ["set", "increase", "decrease", "remove", "replace"]:
+            if (
+                action == "remove"
+                and not p.dish_name
+                and not re.fullmatch(
+                    r"(?:(?:please|isko|ise|ye|yeh) )?(?:remove|delete|hata|hatao)(?: (?:it|this|that|the last item|last|kar do|do|karo))?",
+                    p.normal,
+                )
+            ):
+                return say("Which dish should I remove?", "कौन सी डिश हटाऊँ?", "Kaunsi dish hataun?")
             matches = [i for i in items if not p.dish_name or p.dish_name in i["name"].lower()]
-            if not matches or (len(matches) > 1 and "last" not in t and not state.get("last")):
-                return "Which item should I change?"
+            if (
+                not matches
+                or (p.dish_name and len(matches) > 1)
+                or (
+                    len(matches) > 1
+                    and (
+                        "last" not in t and state.get("last") not in [i["dish_id"] for i in matches]
+                    )
+                )
+            ):
+                return say("Which item should I change?", "कौन सा आइटम बदलूँ?", "Kaunsa item badlun?")
             old = next((i for i in matches if i["dish_id"] == state.get("last")), matches[-1])
             if action != "replace":
                 changed = await call(
@@ -179,31 +337,103 @@ async def respond(text, state, session, send, metrics):
                     **limits,
                 )
                 send("cart", data=changed)
-                return f"Cart updated to ₹{changed['total']}."
+                if pending and changed["items"]:
+                    result = await call("preview_order", **limits)
+                    state["pending"] = {"confirmation_id": result.pop("confirmation_id")}
+                    send("preview", data=result)
+                    return say(
+                        "Review the new total before confirming.",
+                        "नया कुल देखकर पुष्टि करें।",
+                        "Naya total check karke confirm karein.",
+                    )
+                return (
+                    say("Cart updated", "कार्ट बदला", "Cart update hua") + f" · ₹{changed['total']}"
+                )
             state["replace"] = old["dish_id"]
+            p.quantity = old["quantity"]
             p.restaurant_name = old["restaurant"]
             p.dish_name = ""
+            p.exclude.append(old["name"])
             if "less" in t or "kam" in t:
                 p.max_spice = max(0, old["spice_level"] - 1)
-        if p.sort == "price" and (items or state.get("choices")):
-            p.max_price = max(0, (items or state["choices"])[-1]["price"] - 1)
     choices = state.get("choices", [])
-    if action == "add" and choices and not p.dish_name and not p.query:
+    choices_before = bool(choices)
+    if (choices or items) and re.search(
+        r"\b(isse|cheaper|faster|aur sasta|than|quicker)\b", p.normal + " " + t
+    ):
+        reference = (choices or items)[0]
+        if p.sort == "price":
+            p.max_price = min(
+                p.max_price if p.max_price is not None else 10**6, reference["price"] - 1
+            )
+        if p.sort == "eta":
+            if reference["eta"] <= 1:
+                return "No faster option is available."
+            p.max_eta = min(limits.get("max_eta", 1440), reference["eta"] - 1)
+            limits["max_eta"] = p.max_eta
+    if action == "add" and p.dish_name and not p.query and not p.tags:
+        matched = [d for d in choices if p.dish_name in d["name"].lower()]
+        if len(matched) == 1 and not p.restaurant_name:
+            choices = matched
+            p.dish_name = ""
+            p.index = 0
+    if action == "add" and choices and not p.dish_name and not p.query and not p.tags:
+        if len(choices) > 1 and not re.search(r"\b(first|second|third|this|that|isko)\b", p.normal):
+            return say("Which option number?", "कौन सा विकल्प?", "Kaunsa option?")
         if p.index < 0 or p.index >= len(choices):
             return "Which listed dish should I add?"
         choice = choices[p.index]
     else:
         if action == "add" and not (p.query or p.dish_name):
             return "What would you like me to add?"
-        if not p.dish_name and action == "search" and ("less spicy" in t or "kam spicy" in t):
-            p.dish_name = state.get("dish_name", "")
-        state["dish_name"] = p.dish_name
-        args = p.model_dump(exclude={"action", "index", "people"}, exclude_none=True)
-        result = await call("search_restaurants", **{**args, **limits})
-        choices = [r["matches"][0] for r in result["restaurants"]][:3]
+        if action == "add" and p.query.startswith("R") and not p.dish_name:
+            return "Which dish from this restaurant should I add?"
+        args = {**p.search_args(), **limits}
+        filters = Search.model_validate(args)
+        state["filters"] = args
+        result = await call("search_restaurants", **args)
+        if action == "search":
+            effective = {
+                **args,
+                **{k: v for k, v in result.get("filters", {}).items() if v is not None},
+            }
+            send(
+                "intent",
+                action=action,
+                language=lang,
+                operator=p.operator,
+                scope=p.scope,
+                **effective,
+            )
+        pool = [d for r in result["restaurants"] for d in r["matches"] if valid(d, filters)]
+
+        def rank(d):
+            return {
+                "best": -d["score"],
+                "eta": d["eta"],
+                "price": d["price"],
+                "rating": -d["restaurant_rating"],
+            }[p.sort]
+
+        choices = []
+        for d in sorted(pool, key=rank):
+            if base(d["name"]) not in [base(i["name"]) for i in choices]:
+                choices.append(d)
+            if len(choices) == 3:
+                break
+        if len(choices) == 1:
+            # For a specific dish, compare distinct restaurants, not size variants.
+            seen = {choices[0]["restaurant_id"]}
+            for dish in sorted(pool, key=rank):
+                if dish["restaurant_id"] not in seen:
+                    choices.append(dish)
+                    seen.add(dish["restaurant_id"])
+                if len(choices) == 3:
+                    break
         state["choices"] = choices
         state["quantity"] = p.quantity
         if p.courses:
+            state["choices"] = []
             send("meals", data=result["meals"], limits=limits)
             return (
                 "Here are eligible combinations."
@@ -211,43 +441,73 @@ async def respond(text, state, session, send, metrics):
                 else "No complete combination fits. Which course can change?"
             )
         if not choices:
-            if result.get("next_open"):
-                return f"No restaurants are open in your city. The next scheduled opening is {result['next_open']} IST."
             alt = result["alternatives"]
-            if alt.get("min_eta"):
-                return f"No exact match. Would {alt['min_eta']} minutes work?"
-            if alt.get("min_budget"):
-                return f"No exact match. Prices start at ₹{alt['min_budget']}. Review your budget in preferences or try another dish."
-            if p.dish_name or p.cuisine or p.restaurant_name or p.query:
-                alternative = await call(
-                    "search_restaurants", **limits, quantity=p.quantity, sort="price", limit=3
+            hint = ""
+            if result.get("next_open"):
+                hint = f" · {result['next_open']} IST"
+            elif alt.get("min_budget"):
+                hint = f" · {say('Starts at', 'न्यूनतम', 'Minimum')} ₹{alt['min_budget']}"
+            elif alt.get("min_eta"):
+                hint = f" · {alt['min_eta']} min"
+            return (
+                say(
+                    "No exact match is open with those filters. Change the dish, budget or ETA?",
+                    "इन शर्तों पर अभी कुछ नहीं मिला। बजट, समय या डिश बदलें?",
+                    "In filters mein abhi koi match nahi mila. Budget, time ya dish badlein?",
                 )
-                other = [r["matches"][0] for r in alternative["restaurants"]]
-                if other:
-                    state["choices"] = other
-                    send("choices", data=other, limits=limits, alternative=True)
-                    if "compare" in t and len(other) > 1:
-                        await compare(other, send, metrics)
-                    return "No exact match is open. Would you like a different dish from these alternatives?"
-            return "No open match meets your restrictions. Would you like to try another dish?"
+                + hint
+            )
         if action != "add":
             send(
                 "choices",
                 data=choices,
-                limits=limits,
+                limits={**limits, "quantity": p.quantity},
+                replace_id=state.get("replace"),
+                criteria={**args, **result.get("filters", {})},
                 weather=result.get("weather"),
                 meal=result.get("meal"),
+                heading=(
+                    say("Sweet picks", "मीठे विकल्प", "Kuch meetha")
+                    if "sweet" in p.tags
+                    else p.dish_name.title()
+                    or p.cuisine.title()
+                    or (
+                        p.tags[0].title()
+                        if p.tags
+                        else "Spicy picks"
+                        if p.min_spice
+                        else "Mild picks"
+                        if p.max_spice < 5
+                        else "Your matches"
+                    )
+                ),
             )
             if action == "replace":
                 return "Choose a replacement with “add first” or “add second”."
-            if "compare" in t and len(choices) > 1:
+            if action == "compare" and len(choices) > 1:
+                send("comparison", data=choices)
                 await compare(choices, send, metrics)
                 return "Options are numbered in display order."
-            first = choices[0]
-            return f"{first['name']} costs ₹{first['price']} with an estimated {first['eta']} min delivery. It matches the active filters and has no listed conflict."
+            budget = result.get("filters", {}).get("budget", limits.get("budget"))
+            if (
+                p.sort in ("price", "eta")
+                and not (choices_before or items)
+                and re.search(r"\b(isse|than|cheaper|faster)\b", p.normal + " " + t)
+            ):
+                return say(
+                    "Sorted options shown. Which dish should I compare with?",
+                    "ये विकल्प क्रम में हैं। किस डिश से तुलना करूँ?",
+                    "Options sort kiye hain. Kis dish se compare karun?",
+                )
+            prefix = f"₹{budget} · " if budget is not None else ""
+            return prefix + say(
+                "These match your filters. Which would you like?",
+                "ये विकल्प आपकी पसंद से मेल खाते हैं। कौन सा लें?",
+                "Ye options aapki pasand se match karte hain. Kaunsa try karenge?",
+            )
         choice = choices[0]
     replacing = state.pop("replace", None)
-    qty = p.quantity if p.quantity > 1 else state.get("quantity", 1)
+    qty = p.quantity if p.explicit_qty or p.quantity > 1 else state.get("quantity", 1)
     changed = await call(
         "add_to_cart",
         dish_id=replacing or choice["dish_id"],
@@ -259,7 +519,11 @@ async def respond(text, state, session, send, metrics):
     )
     state["last"] = choice["dish_id"]
     send("cart", data=changed)
-    return f"Added {qty} × {choice['name']}. Your total is ₹{changed['total']}. Ask for a preview to continue."
+    return f"{qty} × {choice['name']} · ₹{changed['total']} · " + say(
+        "Cart updated. Ask for a preview.",
+        "कार्ट बदला। प्रीव्यू देखें।",
+        "Cart update hua. Preview dekhein.",
+    )
 
 
 class Blocked(Exception):

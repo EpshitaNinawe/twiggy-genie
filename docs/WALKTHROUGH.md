@@ -435,3 +435,32 @@ Codex produced code, tests and documentation. Gemini interprets requests at runt
 ### 102. What would you improve first?
 
 Inspect failed searches with sanitized traces, improve general intent extraction, then retest without changing safety requirements.
+
+## Current demonstration
+
+Begin with the student's [Pune failure](MANUAL_BUG_ANALYSIS.md). Show the user input, required tags, one authenticated search and unchanged cart. Use [the demo sequence](DEMO_SCRIPT.md). In the final browser verification, both original messages used Gemini. The exact Hindi request used local fallback. The [latest controlled benchmark](EVALUATION_FAILURE_ANALYSIS.md) recorded 29/40 and five provider failures. Earlier aggregate results in this guide describe earlier runs.
+
+## Interview rehearsal · current implementation
+
+1. **Why keep confirmation in code?** The model can misunderstand. commerce.verify binds a random reference to one owner, snapshot, cart version and expiry. commerce.place locks cart and proof, checks again and consumes the proof in the purchase transaction. A remote client must still obtain human consent. Follow-up — what stops a double click? The second transaction observes a used proof.
+2. **When does Genie ask?** A valid read can proceed. A write needs grounded language and an identifiable target. Vague instructions or multiple plausible items need a question. Acceptance requires a current preview. Follow-up — “haan lekin do kar do” changes quantity and triggers a fresh review.
+3. **Which failure influenced the design?** A Pune search fit the price yet suggested rice. Comparing model fields to MCP arguments located a lost category, and the full basket comparison found a hidden version change. Follow-up — regression tests must assert relevance and side effects.
+4. **How was AI involved?** The student supplied requirements and manual observations. Codex wrote and tested code and documentation. Gemini is a separate runtime interpreter. Explain which checks you personally performed. Follow-up — an automated test is evidence only for the scenario it ran.
+5. **Did Gemini misunderstand dessert?** Both instrumented responses included dessert. The prior merge discarded a single course. Rules recognized only price. Follow-up — a provider badge cannot establish end-to-end correctness.
+6. **How does the app understand Hindi?** language.normalize handles Devanagari numbers and domain words. numbers consumes time and price spans before quantity. planner.local applies negation, then a validated native proposal may narrow a search. Follow-up — “methi” stays separate.
+7. **How is relevance protected?** food.tags_for maps normalized menu names. catalog.search checks required tags before scoring. food.valid rejects mismatched final cards. Follow-up — no valid sweets means a no-match answer.
+8. **What supports the visual presentation?** Existing artwork is illustrative. Text carries official safety information and checkout works independently of visual content. Additional image work was postponed.
+9. **What if the provider times out?** Use the same typed local plan and actual MCP tools. Disclose the fallback and count a failed Gemini verification. Follow-up — a longer timeout may improve completion but costs tail latency.
+10. **How do you prove the tool executed?** Inspect ClientSession.call_tool arguments, the SDK result and actual state, then match running and completion events by ID. Follow-up — a rendered spinner alone cannot prove a server call.
+
+## Release review questions
+
+**Why did the original sweet search return unrelated food?** The local parser missed meeta. A model proposal included dessert as a course but the old merge removed it. The budget survived and unrelated candidates ranked highly. Normalization now emits sweet and dessert tags, MCP forwards them, the catalogue filters before scoring and the caller rechecks each result. Search no longer writes a restriction into the basket.
+
+**How do you diagnose the earlier token rejection?** The exact original header and rejection were not preserved. A 401 means the service lacked a valid, unexpired bearer session for that request. Check the exact /mcp path, Streamable HTTP, one Bearer prefix, no JSON wrapping and a fresh token issued by the same database. A browser cookie does not authenticate MCP. A disallowed origin yields 403. The owner subsequently verified Inspector locally.
+
+**When does the agent ask?** It asks for missing quantities, ambiguous items and uncertain edits. “Do kar do” can set the last grounded item to two. “Haan lekin quantity change karo” cannot approve anything. A fresh preview creates a random ID whose digest binds owner, cart version, snapshot and expiry. A row lock and a consumed marker prevent duplicate orders. Totals above ₹2,000 require a separate challenge. Catalogue descriptions do not enter the model instruction path.
+
+**How was this evaluated?** Report 33/40 and the separate successful retry. Six cases remain unsuccessful. See [the raw run and analysis](EVALUATION_FAILURE_ANALYSIS.md) and [Edge review](FRONTEND_AUDIT.md). Explain the difference between fixture speech, real provider timing, local protocol verification and public readiness.
+
+**Where is chat history stored?** React previously lost messages on unmount. PostgreSQL now stores each browser thread and ordered replies under the signed-in owner. Start a new chat, then open History, find the first title and resume. Saved receipt facts display without a working approval button. A checkout requires another fresh preview. Deleting the chat removes its turns, leaving the commerce records alone.

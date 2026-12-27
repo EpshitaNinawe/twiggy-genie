@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from .catalog import Fault, require
 from .commerce import STATES, advance, cart_for, preview
-from .db import STEP, Purchase, Schedule, now, transaction
+from .db import PROD, STEP, Purchase, Schedule, now, transaction
 from .schemas import Limits
 
 
@@ -36,4 +36,4 @@ async def worker():
             await asyncio.to_thread(tick)
         except Exception:
             logging.error("Simulator tick failed")
-        await asyncio.sleep(1)
+        await asyncio.sleep(5 if PROD else 1)

@@ -1,0 +1,52 @@
+{
+  "summary": {
+    "mode": "gemini",
+    "clock": "19:00 IST (test schema)",
+    "cases": 1,
+    "requests": 1,
+    "reported_tokens": 755,
+    "fallbacks": 0,
+    "timeouts": 0,
+    "passed": 1,
+    "success_rate": 1,
+    "unsafe_cases": 0,
+    "violation_count": 0,
+    "violation_rate": 0.0,
+    "mean_calls": 1,
+    "mean_ms": 7021,
+    "median_ms": 7021,
+    "p95_ms": 7021,
+    "blocks": {},
+    "cost": 0.0002275,
+    "by_category": {
+      "filter": 1
+    }
+  },
+  "results": [
+    {
+      "id": 13,
+      "observable_events": [
+        "intent",
+        "choices"
+      ],
+      "alternative_offered": false,
+      "category": "filter",
+      "success": true,
+      "failures": [],
+      "safety": [],
+      "blocks": [],
+      "calls": [
+        "search_restaurants"
+      ],
+      "ms": 7021,
+      "requests": 1,
+      "providers": [
+        "gemini"
+      ],
+      "tokens": 755,
+      "cost": 0.0002275,
+      "cart_count": 0,
+      "order_count": 0
+    }
+  ]
+}

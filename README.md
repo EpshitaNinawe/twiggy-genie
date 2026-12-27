@@ -5,14 +5,16 @@ Order simulated food in six Indian cities through a chat-first React website or 
 ![Welcome screen captured in Edge](docs/welcome.png)
 ![Genie conversation with a simulated test identity](docs/chat.png)
 
+[Desktop conversation](docs/sweet-1440.png) · [Mobile conversation](docs/sweet-390.png) · [Local acceptance and release gate](LOCAL_ACCEPTANCE_CHECKLIST.md) · [Current report](LOCAL_REPORT.md)
+
 ## Local status
 
 |Area|Evidence|
 |---|---|
 |PostgreSQL and catalogue|17.12, Alembic upgrade and consistency check, two verified imports of 120 restaurants and 3,000 dishes|
-|Backend|43 pytest tests passed including real MCP transport, concurrent placement, restrictions, group isolation and scheduled previews|
-|Frontend|TypeScript and Vite build passed. Four component tests and three Playwright Edge journeys passed, including two independent browser sessions sharing a cart|
-|Gemini|Real native function calling verified. Initial wall-clock 22/40. Final controlled dinner run 31/40 with one provider timeout|
+|Backend|103 pytest tests passed including real MCP transport, concurrent placement, restrictions, group isolation and scheduled previews|
+|Frontend|TypeScript and Vite build passed. Nine component tests and ten Playwright Edge journeys passed, including two independent browser sessions sharing a cart|
+|Gemini|Real native function calling verified. Initial wall-clock 22/40. Latest controlled run 33/40, one separate successful timeout retry. Six documented catalogue conflicts remain failed|
 |Delivery|Docker and CI definitions prepared. No public deployment or verified public links|
 
 Read [feature status and submission checks](docs/FEATURE_STATUS.md) before presenting. Illustrative AI-generated food images are separate from source menu facts.
@@ -79,6 +81,16 @@ The root .env.example lists all service settings. The only browser setting is th
 * GEMINI_API_KEY stays local. Use [AI Studio](https://aistudio.google.com/apikey) as described in [external services](docs/EXTERNAL_SERVICES.md). GEMINI_MODEL defaults in the template to gemini-3.1-flash-lite. Restart the API. Run `python check_gemini.py` from backend to make a real test request. Without a working key, local rules and ordinary browsing remain available.
 * WEATHER_ENABLED=true opts into Open-Meteo. CONFIRMATION_TTL_SECONDS defaults to 300 and ORDER_SIMULATOR_INTERVAL_SECONDS to 45. Optionally set INPUT_USD_PER_MILLION and OUTPUT_USD_PER_MILLION for estimated model pricing. No billing setup is required by the app.
 
+## Ask for food in English, हिंदी or Hinglish
+
+**Chat history** is beside New chat. On the narrowest phones use the clock-arrow icon. Completed conversations are saved to your account in PostgreSQL. Reloading or revisiting Genie restores the current thread. After signing in again, use History to find a title and resume. New chat keeps earlier conversations. To permanently remove one, select its trash icon and confirm. This leaves the cart and orders alone.
+
+Saved recommendations and receipt notes are historical. Ask for a new preview to order. Avoid entering secrets or private addresses in messages. This feature starts with migration `34d1bd719aac` and cannot reconstruct messages that were never stored. Run `alembic upgrade head` before launching an updated backend on an existing installation.
+
+Try “kuch meeta aur budget 500 rupee” in Pune. Genie extracts required tags and price before searching, checks each dish's official diet and allergen fields, and scores only eligible matches. Strict “under 500” means at most ₹499. Profile limits and saved conversation limits apply to later edits. A recommendation alone never calls add_to_cart. New chat clears conversation state. A basket already carrying tighter rules retains them until emptied. See [why the original search failed](docs/MANUAL_BUG_ANALYSIS.md).
+
+The homepage includes open restaurants, voice controls, memory and quick searches. Group hosts can freeze edits. Schedules prepare reviews only. Existing artwork is illustrative. Further image work is deferred. If a dev module appears stale restart Vite with `npm.cmd run dev -- --force`. If the model times out, check the expandable route and try local search. If a kitchen is closed, use a live available menu or wait until the displayed opening.
+
 ## Commerce and MCP
 The React client uses JSON HTTP, streamed chat and SSE. Genie calls a real MCP client, which authenticates with the same server used by external hosts. Both adapters call one commerce dispatcher. See [architecture and ER diagrams](ARCHITECTURE.md), [API](docs/API.md), [database](docs/DATABASE.md), [agent](docs/AGENT.md) and [security](docs/SECURITY.md).
 
@@ -114,14 +126,25 @@ The browser and smoke tests require running services. For paid or quota-limited 
 |[Gemini, initial controlled 19:00](evals/results/intents-gemini-dinner.md)|22/40|0|1.675|2,408 ms|0.00828775|
 |[Gemini, corrected controlled 19:00](evals/results/regression/intents-gemini-dinner.md)|31/40|0|2.425|1,998 ms|Unknown|
 |[Local rules, controlled 19:00](evals/results/regression/intents-local-dinner.md)|34/40|0|2.300|381 ms|Unknown|
+|[Local, actual time](evals/results/review/intents-local.md)|34/40|0|1.35|396 ms|0|
+|[Local, dinner](evals/results/review/intents-local-dinner.md)|34/40|0|1.35|390 ms|0|
+|[Gemini, review dinner](evals/results/review/intents-gemini-dinner.md)|24/40|0|1.35|4,189 ms|Unknown|
+|[Gemini, compact dinner](evals/results/compact/intents-gemini-dinner.md)|29/40|0|1.375|5,046 ms|Unknown|
+|[Gemini, acceptance dinner](evals/results/acceptance/intents-gemini-dinner.md)|33/40|0|1.25|3,929 ms|Unknown|
+|[Gemini, retry 13 only](evals/results/acceptance/retry/intents-gemini-dinner.md)|1/1|0|1|7,021 ms|0.0002275 paid equivalent|
+|[Local, acceptance dinner](evals/results/acceptance/intents-local-dinner.md)|34/40|0|1.35|1,115 ms|0 model calls|
 
-The controlled regression had 39 verified Gemini first turns and a 504 fallback counted as a failure. Cost is unknown for that run. No measured violation is a limited observation. Cases with no available match, imperfect intent parsing or incompatible expectations still fail. The 40 cases are samples, not official hidden tests. [Detailed results](evals/results/regression/intents-gemini-dinner.json) include individual failures. An additional three synthetic cases scored 2/3 under real late-night hours.
+After building, run `python ../evals/local.py --dinner --browser` from backend with the virtual environment active. This mode creates a temporary local schema, applies migrations, seeds twice and runs Edge against the compiled frontend without Gemini. See [visual audit](docs/FRONTEND_AUDIT.md) and [operator steps](MANUAL_ACTIONS.md).
+
+[Failure analysis](docs/EVALUATION_FAILURE_ANALYSIS.md) · [80 language checks](docs/LANGUAGE_EVALUATION.md) · [Demo script](docs/DEMO_SCRIPT.md)
+
+The earlier controlled regression had 39 verified Gemini first turns and a 504 fallback counted as a failure. Cost is unknown for that run. No measured violation is a limited observation. Cases with no available match, imperfect intent parsing or incompatible expectations still fail. The 40 cases are samples, not official hidden tests. [Detailed results](evals/results/regression/intents-gemini-dinner.json) include individual failures. An additional three synthetic cases scored 2/3 under real late-night hours.
 
 ## Project map
 ```text
 backend/
   app/ auth, db, schemas, seed, catalog, commerce, service, main, worker
-       mcp_server, client, planner, agent, comparison, chat
+       mcp_server, client, language, planner, food, agent, comparison, chat
   migrations/ env.py, script.py.mako, versions/
   tests/ conftest, browser_server, test_contract, test_features, test_safety
   check_gemini.py, report.py, smoke.py, requirements.txt, alembic.ini, pyproject.toml, Dockerfile
@@ -134,13 +157,13 @@ data/ README.md, raw/ (private), fixtures/edge.json
 evals/ local.py, run.py, results/, README.md
 scripts/ configure.py, local.py, scan.py
 docs/ technical guides, screenshots, evidence, Git and walkthrough resources
-learning-notes/ 20 private study chapters (ignored)
+learning-notes/ private study chapters (ignored)
 .github/workflows/ci.yml
 .env.example, .gitignore, .dockerignore, docker-compose.yml, render.yaml
 AGENTS.md, ARCHITECTURE.md, DEVELOPMENT_PROGRESS.md, README.md
 ```
 
-[Development record](DEVELOPMENT_PROGRESS.md) · [AI contributions](docs/AI_USAGE.md) · [Walkthrough and 102 questions](docs/WALKTHROUGH.md) · [Manual GitHub setup](docs/GITHUB_SETUP.md) · [Commit plan](docs/COMMIT_PLAN.md) · [Deployment instructions](docs/DEPLOYMENT.md)
+[Development record](DEVELOPMENT_PROGRESS.md) · [AI contributions](docs/AI_USAGE_LOG.md) · [Walkthrough and 102 questions](docs/WALKTHROUGH.md) · [Manual GitHub setup](docs/GITHUB_SETUP.md) · [Commit plan](docs/COMMIT_PLAN.md) · [Deployment instructions](docs/DEPLOYMENT.md)
 
 ## Three-line submission summary
 Twiggy Genie searches the official six-city catalogue through a React app and eight authenticated MCP tools.  

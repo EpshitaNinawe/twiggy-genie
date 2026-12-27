@@ -27,15 +27,20 @@ Evidence from the local Windows workspace, 26 December 2026 IST. Tests are under
 |§23 time and weather|catalog.context|live Open-Meteo returned a condition and outage test passed|V backend, opt in with WEATHER_ENABLED|
 |§24 A–D meals, conflict and comparison|bundles, search, comparison, Cards|test_conflict_and_meal, direct stream returned three checked facts|P, inferred courses and partial conflict explanations|
 |§24 E cross-client|/api/token and cart|test_auth and SDK tests|V, personal cart only|
-|§24 F dashboard|dashboard, Dashboard.tsx, report.py|test_dashboard_access passed|P, operator imports reports, chart browser and import U|
+|§24 F dashboard|dashboard, Dashboard.tsx, report.py|test_dashboard_access passed|P, operator imports reports, layout tested with a fixture, hosted data import U|
 |§24 G–K recovery, repeat, favourites, ranking, audit|agent, catalog, main, service|test_favorite_isolation, memory test and actual searches|P, unavailable recovery and all ranking factors lack dedicated E2E coverage|
 |§24 L schedules|worker.tick, Schedule|test_schedule_and_simulate passed|V, in-app notifications only, service must be running|
-|§25 customer experience|frontend/src|4 component tests and 3 browser journeys passed|P, no full accessibility or physical device audit|
-|§26–28 tests and evaluation|tests, evals|43 backend tests, 40 official intents, synthetic cases and over 15 independent traps|V execution, failures retained. No official hidden tests available|
-|§29–30 deployment and CI|Dockerfiles, Compose, render.yaml, ci.yml|Local components built and tested separately|U, Docker unavailable. Remote CI B until repository exists|
-|§31–34 docs and learning|README, docs, learning-notes|20 private chapters and 102 questions|V files prepared. Student review M|
+|Saved chats|conversations.py, History.tsx|test_history and history.spec verified account isolation, search, continuation and deletion|V, only new browser conversations|
+|§25 customer experience|frontend/src|9 component tests and 10 browser journeys passed|P, no full accessibility or physical device audit|
+|§26–28 tests and evaluation|tests, evals|103 backend tests, 40 official intents, synthetic cases and over 15 independent traps|V execution, failures retained. No official hidden tests available|
+|§29–30 deployment and CI|Dockerfiles, Compose, render.yaml, ci.yml|Local components built and tested separately|U, Docker unavailable. Remote CI pending personal push and review|
+|§31–34 docs and learning|README, docs, learning-notes|22 private chapters and 102 questions|V files prepared. Student review M|
 |§35 services|EXTERNAL_SERVICES, root .env|Gemini, PostgreSQL and keyless weather exercised|B for hosting only|
 |§36–38 final readiness|this audit, README, progress|Local regression and screenshots|M, release, hosted incognito checks and submission outstanding|
+
+## Current evidence
+
+The [current audit](PROJECT_AUDIT.md) and [local checklist](../LOCAL_ACCEPTANCE_CHECKLIST.md) supersede older implementation counts. 103 backend tests passed. The latest controlled Gemini run reached 33/40. Case 13 passed on a separate retry. The owner accepted the other six misses as release exceptions. [Visual review](FRONTEND_AUDIT.md) includes keyboard, short viewport and controlled speech events. Further image work is DEFERRED — Separate future image improvement task.
 
 ## Before submission
 - [x] Local PostgreSQL, migrations, counts and authentication verified.
@@ -43,4 +48,4 @@ Evidence from the local Windows workspace, 26 December 2026 IST. Tests are under
 - [x] Web build, local browser journey and simulated checkout verified.
 - [ ] Review residual agent misses, practice walkthrough, audit security and confirm organizer rules.
 - [ ] Run containers and remote CI. Verify streaming, signup, simulated orders, MCP and seed counts on the deployed HTTPS origin in an incognito window.
-- [ ] Manually publish a reviewed repository and add verified URLs. Submit only after personal review.
+- [ ] Manually push the reviewed changes to the existing public repository and add verified service URLs after release. Submit only after personal review.

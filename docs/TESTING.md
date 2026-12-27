@@ -20,3 +20,13 @@ In frontend run `npm test`, `npm run build` and with both services running `npm 
 * Open a menu, toggle hearts and repeat a meal. Tighten allergies and try the same items again. Clear preference history and verify order history remains. Schedule a preview at least two minutes ahead. Change the cart before a second job and check the failure code.
 * Toggle voice input and language on a real microphone. Deny permission. Try speech output and stop. Try disconnecting during an order. Check order history before repeating any write.
 * Check /ready, the SDK smoke script, sanitized evaluation reports and admin dashboard. To grant the role, an authorized database operator can set users.role to admin for one independently verified registered test account. Never promote evaluator accounts. Run `python report.py ../evals/results/intents-gemini.json` after granting access to import summary counts.
+
+## Current regression
+
+From backend use the configured interpreter with `python -m pytest -q`, `ruff check app tests`, `alembic check` and `python smoke.py`. The test role must be able to create an isolated schema in local twiggy_test. The 95 tests include the original suite, test_extra.py and test_cravings.py. The latter stubs Gemini while spying on genuine SDK arguments. Run the existing controlled language harness as described in LANGUAGE_EVALUATION.md. Keep evals/results/compact and review for comparison. Do not overwrite a report with a new benchmark.
+
+From frontend run `npm.cmd test`, `npm.cmd run build` and `npm.cmd run e2e`. Browser journeys need both local listeners and available Pune and Mumbai menus. The multilingual path invokes Gemini when configured. To avoid new model calls use `npm.cmd run e2e -- --grep-invert "live search"`. In GitHub Actions the test server uses always-open synthetic Mumbai dishes with the key absent. No real provider is required for CI. In development the dashboard can read allowlisted local summary metrics if no records were imported. The route still requires admin privileges.
+
+## Compiled-site verification
+
+Build frontend, then from backend with the virtual environment active run `python ../evals/local.py --dinner --browser`. Set TWIGGY_CAPTURE=1 only when intentionally refreshing screenshots. The harness starts a loopback server on 8129, prepares a new private schema, runs migrations, seeds twice, checks drift and uses the official local catalogue at 19:00 IST. Gemini and weather are disabled. It removes only that schema after the browser suite. The live development browser tests and provider evaluations are recorded separately. For independent language evidence set LANGUAGE_RUN to a fresh folder name before `python ../evals/local.py --dinner --language`. Do not overwrite previous runs.

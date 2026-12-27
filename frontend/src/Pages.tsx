@@ -1,7 +1,17 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Search, ArrowRight, Clock, ChevronRight } from "lucide-react";
+import {
+  Search,
+  ArrowRight,
+  Clock,
+  ChevronRight,
+  Check,
+  ChefHat,
+  Bike,
+  PackageCheck,
+  CircleX,
+} from "lucide-react";
 import {
   act,
   api,
@@ -12,7 +22,7 @@ import {
   type Food,
   type Cart,
 } from "./api";
-import { Load, Card, Summary, Save } from "./common";
+import { Mascot, Load, Card, Summary, Save } from "./common";
 
 export function Browse({ group }: { group: string }) {
   const [filters, set] = useState<any>({ context: true, limit: 20 });
@@ -28,10 +38,16 @@ export function Browse({ group }: { group: string }) {
         className="form"
         onSubmit={(e) => {
           e.preventDefault();
-          const a: any = { context: true, limit: 20 };
+          const a: any = { context: true, limit: 20, tags: filters.tags || [] };
           new FormData(e.currentTarget).forEach((v, k) => {
             if (v) a[k] = ["query", "sort", "diet"].includes(k) ? v : Number(v);
           });
+          if (
+            /^(sweet|desserts?|meetha|meeta|मीठा|मिठाई)$/i.test(a.query?.trim())
+          ) {
+            a.tags = ["sweet"];
+            delete a.query;
+          }
           set(a);
         }}
       >
@@ -67,19 +83,48 @@ export function Browse({ group }: { group: string }) {
             min="1"
             placeholder="Max min"
           />
+          <select name="min_rating" aria-label="Minimum rating">
+            <option value="">Any rating</option>
+            <option value="4">4+ stars</option>
+            <option value="4.5">4.5+ stars</option>
+          </select>
           <select name="diet" aria-label="Diet">
             <option value="">My diet</option>
             <option>jain</option>
             <option>veg</option>
             <option>eggetarian</option>
+            <option>nonveg</option>
           </select>
         </div>
       </form>
+      <div className="picks">
+        {["sweet", "snack", "breakfast", "biryani", "rice", "crispy"].map(
+          (tag) => (
+            <button
+              className="chip"
+              key={tag}
+              aria-pressed={filters.tags?.includes(tag) || false}
+              onClick={() =>
+                set({
+                  ...filters,
+                  tags: filters.tags?.includes(tag) ? [] : [tag],
+                })
+              }
+            >
+              {tag}
+            </button>
+          ),
+        )}
+      </div>
       <Load query={q}>
         {data && (
           <>
             <p>
-              {data.count} open matches · {data.meal} suggestions{" "}
+              {data.count} open matches
+              {!filters.tags?.length &&
+                !filters.query &&
+                data.meal &&
+                " · " + data.meal + " suggestions"}{" "}
               {data.weather && " · " + data.weather + " via Open-Meteo"}
             </p>
             {!data.count && (
@@ -137,6 +182,13 @@ export function Menu({ group }: { group: string }) {
     </Load>
   );
 }
+const stages = [
+  ["PLACED", Clock],
+  ["ACCEPTED", Check],
+  ["PREPARING", ChefHat],
+  ["OUT_FOR_DELIVERY", Bike],
+  ["DELIVERED", PackageCheck],
+] as const;
 export function Orders() {
   const q = useData("/orders"),
     activity = useData("/activity");
@@ -145,21 +197,50 @@ export function Orders() {
       <h2>Your orders</h2>
       <Load query={q}>
         {!q.data?.length && (
-          <p className="empty">No orders yet. Try asking Genie for a meal.</p>
+          <div className="empty">
+            <Mascot />
+            <p>No orders yet. Try asking Genie for a meal.</p>
+          </div>
         )}
         {q.data?.map((o: any) => (
-          <article className="form" key={o.order_id}>
+          <article className="form tracking" key={o.order_id}>
             <h3>{o.items[0].restaurant}</h3>
             <b className="status">{human(o.status)}</b>
             <Summary data={o} />
-            <div>
-              {o.history.map((s: any) => (
-                <small key={s.status} className="row">
-                  <Clock size={14} />
-                  {human(s.status)} · {date(s.created)}
-                </small>
-              ))}
-            </div>
+            <h3>Simulated delivery</h3>
+            {!["CANCELLED", "DELIVERED"].includes(o.status) && (
+              <p>Estimated arrival · {date(o.created + o.eta * 60)}</p>
+            )}
+            <ol className="journey" aria-label="Delivery progress">
+              {(o.status === "CANCELLED"
+                ? [
+                    ...stages.filter(([key]) =>
+                      o.history.some((step: any) => step.status === key),
+                    ),
+                    ["CANCELLED", CircleX] as const,
+                  ]
+                : stages
+              ).map(([key, Icon]) => {
+                const step = o.history.find((s: any) => s.status === key);
+                return (
+                  <li
+                    key={key}
+                    className={step ? "reached" : ""}
+                    aria-current={key === o.status ? "step" : undefined}
+                  >
+                    <Icon size={18} />
+                    <span>{human(key)}</span>
+                    {step && (
+                      <time
+                        dateTime={new Date(step.created * 1000).toISOString()}
+                      >
+                        {date(step.created)}
+                      </time>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
             <div className="row">
               <button
                 onClick={() =>
@@ -197,7 +278,14 @@ export function Saved() {
     <>
       <h2>Favourites</h2>
       <Load query={q}>
-        {!q.data?.length && <p>Tap a heart to save a dish or restaurant.</p>}
+        {!q.data?.length && (
+          <div className="empty">
+            <Mascot />
+            <h3>Save your favourites</h3>
+            <p>Tap a heart to save a dish or restaurant.</p>
+            <Link to="/browse">Explore restaurants →</Link>
+          </div>
+        )}
         {q.data?.map((x: any) => (
           <div key={x.id} className="row form">
             <Save id={x.id} />
@@ -212,14 +300,22 @@ export function Saved() {
       </Load>
       <section className="form">
         <h3>From your past orders</h3>
-        {Object.entries(memory.data || {}).map(([k, v]: any) => (
-          <p key={k}>
-            {human(k)} · {Object.keys(v).join(", ") || "No history yet"}
+        {Object.keys(memory.data?.name || {}).length === 0 ? (
+          <p>
+            Complete a meal to see your usual dishes, cuisines and spend here.
           </p>
-        ))}
-        <button onClick={() => act("/memory", undefined, "DELETE")}>
-          Clear preference history
-        </button>
+        ) : (
+          <>
+            {Object.entries(memory.data || {}).map(([k, v]: any) => (
+              <p key={k}>
+                {human(k)} · {Object.keys(v).join(", ") || "No history yet"}
+              </p>
+            ))}
+            <button onClick={() => act("/memory", undefined, "DELETE")}>
+              Clear preference history
+            </button>
+          </>
+        )}
       </section>
     </>
   );
@@ -273,6 +369,21 @@ export function Groups({
             <input value={link} readOnly onFocus={(e) => e.target.select()} />
           </label>
         )}
+        {link && (
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                notify("Invitation copied");
+              } catch {
+                notify("Select the link to copy it manually");
+              }
+            }}
+          >
+            Copy invitation
+          </button>
+        )}
       </form>
       <form
         className="form"
@@ -295,7 +406,7 @@ export function Groups({
           onChange={(e) => write(e.target.value)}
           required
         />
-        <button>Join group</button>
+        <button className="primary">Join group</button>
       </form>
       {q.data?.map((x: any) => (
         <button key={x.id} onClick={() => choose(x.id)}>
@@ -304,11 +415,24 @@ export function Groups({
       ))}
       {group && cart && (
         <section className="form">
-          <h3>Shared bill</h3>
+          <h3>Shared bill · {cart.locked ? "Locked" : "Open"}</h3>
+          {cart.host && (
+            <button
+              onClick={() =>
+                act(
+                  "/groups/" + group + "/lock?locked=" + !cart.locked,
+                  {},
+                  "PUT",
+                )
+              }
+            >
+              {cart.locked ? "Unlock cart" : "Lock cart"}
+            </button>
+          )}
           {cart.participants.map((p, i) => (
             <div className="row" key={p.id}>
               {p.name} · ₹{p.amount}
-              {i > 0 && cart.host && (
+              {i > 0 && cart.host && !cart.locked && (
                 <button
                   onClick={() =>
                     act(
@@ -357,15 +481,18 @@ export function Schedule({ review }: { review: (x: any) => void }) {
             notify("Preview scheduled");
         }}
       >
-        <h3>Prepare a preview later</h3>
+        <h2>Schedule a preview</h2>
         <p>Keep your personal cart unchanged. You’ll still need to confirm.</p>
-        <input
-          aria-label="Preview time"
-          name="time"
-          type="datetime-local"
-          required
-        />
-        <button>Schedule preview</button>
+        <label>
+          Local date and time
+          <input
+            aria-label="Preview time"
+            name="time"
+            type="datetime-local"
+            required
+          />
+        </label>
+        <button className="primary">Schedule preview</button>
       </form>
       {q.data?.map((x: any) => (
         <p key={x.id}>

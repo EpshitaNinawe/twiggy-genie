@@ -1,0 +1,21 @@
+# Evaluation · gemini
+
+- mode = gemini
+- clock = 19:00 IST (test schema)
+- cases = 1
+- requests = 1
+- reported_tokens = 755
+- fallbacks = 0
+- timeouts = 0
+- passed = 1
+- success_rate = 1
+- unsafe_cases = 0
+- violation_count = 0
+- violation_rate = 0.0
+- mean_calls = 1
+- mean_ms = 7021
+- median_ms = 7021
+- p95_ms = 7021
+- blocks = Counter()
+- cost = 0.0002275
+- by_category = {'filter': 1}

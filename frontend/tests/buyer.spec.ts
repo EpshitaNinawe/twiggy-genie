@@ -19,6 +19,7 @@ test("welcome, signup, real search, checkout, tracking and logout", async ({
   await page.screenshot({ path: "../.local/chat.png" });
   await page.getByLabel("Message Genie").fill("show my cart");
   await page.getByLabel("Send", { exact: true }).click();
+  await page.locator(".routing summary").click();
   await expect(page.getByText(/view cart · done/)).toBeVisible({
     timeout: 30000,
   });

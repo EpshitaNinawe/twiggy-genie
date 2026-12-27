@@ -99,6 +99,9 @@ def basket(db, c, uid, validate=False):
             issue = conflict(d, p, limits)
             if issue:
                 errors.append(issue)
+                data.update(eligible=False, reason=issue)
+            if p.city != host.city:
+                errors.append("CITY_MISMATCH")
         amount = d.price * line.quantity
         bill[line.owner] += amount
         items.append(
@@ -128,6 +131,11 @@ def basket(db, c, uid, validate=False):
         issues=sorted(set(errors)),
         host=c.owner == uid,
         shared=c.shared,
+        locked=c.locked,
+        diet=min([p.diet for p in profiles] + [limits.diet or "nonveg"], key=DIETS.index),
+        allergens=sorted(set(limits.allergens + [x for p in profiles for x in p.allergens]))
+        if not c.shared
+        else [],
         participants=[
             dict(id=p.id, name=db.get(User, p.id).name, amount=bill[p.id]) for p in profiles
         ],
@@ -137,6 +145,7 @@ def basket(db, c, uid, validate=False):
 def edit(db, uid, e, group=None):
     c = cart_for(db, uid, group)
     require(e.version is None or c.version == e.version, "CART_CHANGED")
+    require(not c.locked, "GROUP_LOCKED")
     op = e.operation
     if op in ("restrict", "reset_empty"):
         require(not group, "INVALID_INPUT", 422)
@@ -239,12 +248,21 @@ def verify(db, uid, token):
     return c, proof
 
 
-def place(db, uid, request, reject=False):
+def place(db, uid, request, reject=False, guards=None):
     c, proof = verify(db, uid, request.confirmation_id)
     if reject:
         proof.used = now()
         return {"rejected": True}
     data = snapshot(db, c)
+    if guards and not c.shared:
+        # A later search may have added session constraints without editing this cart.
+        limits = Limits(**guards)
+        require(not exceeds(data["total"], limits.budget), "BUDGET_EXCEEDED")
+        require(not exceeds(data["eta"], limits.max_eta), "ETA_EXCEEDED")
+        for item in data["items"]:
+            reason = conflict(db.get(Dish, item["dish_id"]), db.get(Profile, uid), limits)
+            if reason:
+                raise Fault(reason)
     require(data == proof.snapshot, "CART_CHANGED")
     if data["total"] > 2000:
         if not proof.challenge:
@@ -278,6 +296,7 @@ def place(db, uid, request, reject=False):
     db.execute(delete(Line).where(Line.cart == c.id))
     c.rules = {}
     touch(c)
+    c.locked = False
     return details(db, order)
 
 

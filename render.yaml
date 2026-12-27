@@ -5,8 +5,8 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     plan: free
-    healthCheckPath: /health
-    autoDeploy: false
+    healthCheckPath: /ready
+    autoDeployTrigger: "off"
     envVars:
       - key: DATABASE_URL
         sync: false
@@ -20,5 +20,7 @@ services:
         value: http://127.0.0.1:8000/mcp
       - key: GEMINI_MODEL
         value: gemini-3.1-flash-lite
+      - key: WEATHER_ENABLED
+        value: "false"
       - key: GEMINI_API_KEY
         sync: false

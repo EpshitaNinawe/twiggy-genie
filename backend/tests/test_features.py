@@ -80,7 +80,7 @@ def test_weather(monkeypatch):
     weather_cache.clear()
     with transaction() as db:
         meal, weather = context(db, SimpleNamespace(city="Mumbai"))
-        assert weather is None and meal in ["breakfast", "lunch", "snacks", "dinner"]
+        assert weather is None and meal in ["breakfast", "lunch", "snacks", "dinner", "late night"]
 
 
 @pytest.mark.parametrize(
