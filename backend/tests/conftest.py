@@ -112,6 +112,16 @@ def server():
         c.execute(text("DROP SCHEMA " + schema + " CASCADE"))
 
 
+@pytest.fixture(autouse=True)
+def isolate_rate_limits(server, monkeypatch):
+    # One server serves the entire suite. Only requests in this test share a quota.
+    from collections import Counter
+
+    from app import main
+
+    monkeypatch.setattr(main, "hits", Counter())
+
+
 @pytest.fixture
 def http(server):
     with httpx.Client(base_url=server, headers={"x-twiggy": "1"}, timeout=15, trust_env=False) as h:

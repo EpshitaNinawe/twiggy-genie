@@ -6,10 +6,26 @@ from app.db import Session, User, transaction
 
 
 def messages(http, h, text):
-    return [
-        json.loads(line)
-        for line in http.post("/api/chat", headers=h, json={"message": text}).text.splitlines()
-    ]
+    response = http.post("/api/chat", headers=h, json={"message": text})
+    response.raise_for_status()
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
+def test_chat_rate_limit(http, user, monkeypatch):
+    from app import main
+
+    h = user()
+    minute = main.now() // 60
+    monkeypatch.setattr(main, "now", lambda: minute * 60)
+    # Invalid payloads count too, without invoking the agent for each request.
+    for _ in range(89):
+        assert http.post("/api/chat", headers=h, json={}).status_code == 422
+    assert messages(http, h, "show my cart")[-1]["success"]
+    blocked = http.post("/api/chat", headers=h, json={"message": "haan confirm"})
+    assert blocked.status_code == 429 and blocked.json()["code"] == "RATE_LIMIT"
+    assert http.get("/api/orders", headers=h).json() == []
+    minute += 1
+    assert messages(http, h, "show my cart")[-1]["success"]
 
 
 def test_cross_channel_limits(http, user):
