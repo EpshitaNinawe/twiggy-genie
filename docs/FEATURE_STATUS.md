@@ -14,7 +14,7 @@ Evidence from local Windows, GitHub Actions and [public verification](DEPLOYMENT
 |§12–13 discovery, menu, ETA|catalog.py|test_geo, test_tools, test_conflict_and_meal|V, approximate distances and time|
 |§14 cart|commerce.edit, basket|test_high_and_edits, test_parallel_group|V, one restaurant, version optional for simple adds|
 |§15 purchase and tracking|advance, worker, events|test_schedule_and_simulate, test_tools, buyer.spec|V, reconnect after sustained network outage unverified|
-|§16 MCP|mcp_server.py, client.py|test_tools and smoke.py passed with official SDK|V locally. Public URL B. OAuth N|
+|§16 MCP|mcp_server.py, client.py|test_tools and smoke.py passed with official SDK|V locally and on Render through Inspector and the Python SDK. OAuth N|
 |§17 high approval and replay|verify, place|test_race, test_chat_approval, test_revalidate|V, host still responsible for consent|
 |§18 Genie and multi-turn|agent.py, planner.py|test_chat passed, 40 wall-clock Gemini cases and two dinner runs|P, general language and ambiguous requests still fail|
 |§19 guardrails|catalog.conflict, commerce, agent|test_traps, test_cross_channel_limits, test_tools|V for tested inputs. Free-form messages can be misunderstood|

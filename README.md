@@ -13,6 +13,21 @@ Order simulated food in six Indian cities through a chat-first React website or 
 
 Use a new fictional account and a unique password. Orders and deliveries are simulated. The free service can take a minute to wake. Browser, API and MCP share the same origin. The remote Streamable HTTP endpoint is `https://twiggy-genie-czdp.onrender.com/mcp`. Obtain a fresh bearer token privately with `POST /api/eval/token` using the [client instructions](docs/MCP.md).
 
+## Competition task and feature status
+
+The challenge is to let diners order through a web app or an external AI assistant using the same authenticated commerce operations. Both interfaces must respect the official menu, each user's restrictions and their explicit approval before creating a simulated order.
+
+|Category|Evidence and limits|
+|---|---|
+|Mandatory|Registration, login, isolated evaluator tokens, restaurant search, menus, cart, preview, confirmation, simulated ordering, tracking and cancellation passed through the tested interfaces. The official SDK exercised all eight tools.|
+|Good to have|Streaming replies, visible tool calls, live cart updates, preference memory and live order tracking were exercised in the browser or backend tests.|
+|Bonus|English, Hindi and Hinglish prompts, group invites, shared checkout and time-based ranking were tested. Speech events were simulated. Hardware voice remains unverified. Optional weather is disabled on the hosted service.|
+|Additional|Saved chats, favourites, repeat orders, scheduled previews and authenticated cart sharing were tested. Meal suggestions infer courses. Conflict explanations and comparisons have limited coverage. Dashboard layout used fixtures.|
+
+The [submission checklist](SUBMISSION_CHECKLIST.md) and [feature matrix](docs/FEATURE_STATUS.md) distinguish public checks from local tests and partial features.
+
+The recorded Gemini acceptance run succeeded on **33 of 40 tasks (82.5%)** with zero measured constraint violations, 1.25 tool calls per case and 3.929 seconds mean latency. Full-run cost is unknown. Case 13 passed on a separate retry. Cases 5, 6, 15, 20, 29 and 34 remain failed and were accepted by the project owner as release exceptions. No grader changes were made.
+
 ## Local status
 
 |Area|Evidence|
@@ -80,11 +95,11 @@ npm run dev
 For Docker Compose generate the private .env once if needed, then run `docker compose up --build -d` from root. Stop local processes using ports 5173 and 8000 first. The one-off seed container reads data/raw in read-only mode. See [deployment](docs/DEPLOYMENT.md) for details.
 
 ## Configuration
-The root .env.example lists all service settings. The only browser setting is the optional public API origin in frontend/.env.example. Leave it blank for the included proxy.
+The root [environment template](.env.example) lists the service settings. The only browser setting is the optional public API origin in frontend/.env.example. Leave it blank for the included proxy.
 
 * DATABASE_URL uses postgresql+psycopg. POSTGRES_PASSWORD configures the local cluster and Compose. Browser and MCP tokens are generated using secrets. No static signing key is required.
 * FRONTEND_URL defaults to http://localhost:5173. MCP_SERVER_URL points at the trusted internal http://127.0.0.1:8000/mcp. ENVIRONMENT=production requires HTTPS for the website.
-* GEMINI_API_KEY stays local. Use [AI Studio](https://aistudio.google.com/apikey) as described in [external services](docs/EXTERNAL_SERVICES.md). GEMINI_MODEL defaults in the template to gemini-3.1-flash-lite. Restart the API. Run `python check_gemini.py` from backend to make a real test request. Without a working key, local rules and ordinary browsing remain available.
+* Keep GEMINI_API_KEY server-side in the ignored local file or host environment. Use [AI Studio](https://aistudio.google.com/apikey) as described in [external services](docs/EXTERNAL_SERVICES.md). GEMINI_MODEL defaults in the template to gemini-3.1-flash-lite. Restart the API. Run `python check_gemini.py` from backend to make a real test request. Without a working key, local rules and ordinary browsing remain available.
 * WEATHER_ENABLED=true opts into Open-Meteo. CONFIRMATION_TTL_SECONDS defaults to 300 and ORDER_SIMULATOR_INTERVAL_SECONDS to 45. Optionally set INPUT_USD_PER_MILLION and OUTPUT_USD_PER_MILLION for estimated model pricing. No billing setup is required by the app.
 
 ## Ask for food in English, हिंदी or Hinglish
@@ -95,17 +110,17 @@ Saved recommendations and receipt notes are historical. Ask for a new preview to
 
 Try “kuch meeta aur budget 500 rupee” in Pune. Genie extracts required tags and price before searching, checks each dish's official diet and allergen fields, and scores only eligible matches. Strict “under 500” means at most ₹499. Profile limits and saved conversation limits apply to later edits. A recommendation alone never calls add_to_cart. New chat clears conversation state. A basket already carrying tighter rules retains them until emptied. See [why the original search failed](docs/MANUAL_BUG_ANALYSIS.md).
 
-The homepage includes open restaurants, voice controls, memory and quick searches. Group hosts can freeze edits. Schedules prepare reviews only. Existing artwork is illustrative. Further image work is deferred. If a dev module appears stale restart Vite with `npm.cmd run dev -- --force`. If the model times out, check the expandable route and try local search. If a kitchen is closed, use a live available menu or wait until the displayed opening.
+The app includes open restaurants, voice controls, memory and quick searches. Group hosts can freeze edits. Schedules prepare reviews only. Existing artwork is illustrative. Further image work is deferred. If a dev module appears stale restart Vite with `npm.cmd run dev -- --force`. If the model times out, check the expandable route and try local search. If a kitchen is closed, use a live available menu or wait until the displayed opening.
 
 ## Commerce and MCP
 The React client uses JSON HTTP, streamed chat and SSE. Genie calls a real MCP client, which authenticates with the same server used by external hosts. Both adapters call one commerce dispatcher. See [architecture and ER diagrams](ARCHITECTURE.md), [API](docs/API.md), [database](docs/DATABASE.md), [agent](docs/AGENT.md) and [security](docs/SECURITY.md).
 
 Request an isolated evaluator identity through **POST /api/eval/token**.
 ```powershell
-$body = '{"diet":"veg","allergens":["peanuts"],"city":"Mumbai","budget":500}'
-$auth = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/eval/token -ContentType application/json -Body $body
+$body = '{"diet":"veg","allergens":["peanuts"],"city":"Pune","budget":500}'
+$auth = Invoke-RestMethod -Method Post -Uri https://twiggy-genie-czdp.onrender.com/api/eval/token -ContentType application/json -Body $body
 ```
-Supply the returned token privately in an Authorization Bearer header for Streamable HTTP at **http://127.0.0.1:8000/mcp**. For your existing web cart issue a separate token under Preferences. Use the [MCP guide](docs/MCP.md) for client configuration and exact arguments.
+Supply the returned token privately in an Authorization Bearer header for Streamable HTTP at `https://twiggy-genie-czdp.onrender.com/mcp`. For local checks use `http://127.0.0.1:8000` as the origin for both requests. Tokens belong to their issuing service. The evaluation endpoint accepts `veg`, `jain`, `eggetarian` and `nonveg`. For your existing web cart issue a separate token under Preferences. Use the [MCP guide](docs/MCP.md) for client configuration and exact arguments.
 
 The eight tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. Always show the preview. Over ₹2,000, require a second decision and the server-issued challenge. The external host is responsible for genuine human approval.
 
@@ -150,18 +165,18 @@ The earlier controlled regression had 39 verified Gemini first turns and a 504 f
 ```text
 backend/
   app/ auth, db, schemas, seed, catalog, commerce, service, main, worker
-       mcp_server, client, language, planner, food, agent, comparison, chat
+       mcp_server, client, language, planner, food, agent, comparison, chat, conversations
   migrations/ env.py, script.py.mako, versions/
-  tests/ conftest, browser_server, test_contract, test_features, test_safety
+  tests/ conftest, browser_server, test_contract, test_features, test_safety, test_history, test_extra, test_cravings
   check_gemini.py, report.py, smoke.py, requirements.txt, alembic.ini, pyproject.toml, Dockerfile
 frontend/
-  src/ main.tsx, Welcome.tsx, Chat.tsx, Pages.tsx, common.tsx, Dashboard.tsx
+  src/ main.tsx, Welcome.tsx, Chat.tsx, History.tsx, Pages.tsx, common.tsx, Dashboard.tsx
        api.ts, style.css, ui.test.tsx
-  public/food.png, tests/{buyer,group}.spec.ts, vite.config.ts, playwright.config.ts
+  public/food.png, tests/{audit,buyer,cravings,group,history}.spec.ts, vite.config.ts, playwright.config.ts
   index.html, package.json, package-lock.json, tsconfig.json, .npmrc, .env.example, nginx.conf, Dockerfile
 data/ README.md, raw/ (private), fixtures/edge.json
-evals/ local.py, run.py, results/, README.md
-scripts/ configure.py, local.py, scan.py
+evals/ local.py, language.py, run.py, results/, README.md
+scripts/ configure.py, local.py, scan.py, scan_history.py
 docs/ technical guides, screenshots, evidence, Git and walkthrough resources
 learning-notes/ private study chapters (ignored)
 .github/workflows/ci.yml
@@ -172,6 +187,6 @@ AGENTS.md, ARCHITECTURE.md, DEVELOPMENT_PROGRESS.md, README.md
 [Development record](DEVELOPMENT_PROGRESS.md) · [AI contributions](docs/AI_USAGE_LOG.md) · [Walkthrough and 102 questions](docs/WALKTHROUGH.md) · [Manual GitHub setup](docs/GITHUB_SETUP.md) · [Commit plan](docs/COMMIT_PLAN.md) · [Deployment instructions](docs/DEPLOYMENT.md)
 
 ## Three-line submission summary
-Twiggy Genie searches the official six-city catalogue through a React app and eight authenticated MCP tools.  
-Gemini interprets natural-language requests while shared Python services validate dietary restrictions, budget and explicit checkout.  
-PostgreSQL stores simulated orders, shared carts and tracking history, with SDK tests and reproducible evaluation reports.
+Twiggy Genie helps diners find meals that fit their budget and dietary needs, then place simulated orders in English, Hindi or Hinglish.<br>
+I used React, FastAPI, PostgreSQL and Gemini with eight authenticated MCP tools, allergen checks and explicit checkout approval.<br>
+Next, I’d help groups resolve conflicting preferences by showing which constraints rule out each meal and suggesting alternatives.

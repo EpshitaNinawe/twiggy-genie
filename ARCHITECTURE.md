@@ -23,11 +23,19 @@ flowchart LR
 
 The web app and external assistants share an identity only when a browser user deliberately issues a token. Client state is advisory. A profile, cart, confirmation and order are always selected by the server. REST endpoints handle account settings and groups. The eight MCP functions and corresponding REST resources use one dispatcher and transaction boundary.
 
+## Technology choices and trade-offs
+
+React and TypeScript let the chat, menu and order views share typed state. TanStack Query caches server records and refetches on SSE notifications. FastAPI and Pydantic validate HTTP requests and typed tool arguments. The server authenticates browser cookies separately from one-hour opaque bearer tokens. Each POST /api/eval/token creates a new evaluator with its own profile and cart. A logged-in user can deliberately issue a bearer token for access to their own cart. The server only stores authentication token digests.
+
+PostgreSQL transactions and row locks keep related cart, proof and order changes atomic under concurrent requests. SQLAlchemy's synchronous database work needs a bounded connection pool and thread capacity. Alembic versions the schema. Gemini proposes structured intent, and the agent applies deterministic rules for high-risk actions. This limits flexibility when requests are ambiguous. A single process simplifies same-origin cookies, streaming and tool access. Multiple replicas would require coordinated quotas, busy flags and worker scheduling. Free hosting can delay the first request or a reminder. See [implementation choices](docs/DECISIONS.md).
+
 ## Relationships
 ```mermaid
 erDiagram
  users ||--|| profiles : owns
  users ||--o{ sessions : authenticates
+ users ||--o{ conversations : owns
+ conversations ||--o{ chat_turns : records
  users ||--o{ carts : hosts
  users ||--o{ members : joins
  carts ||--o{ members : admits
@@ -84,7 +92,7 @@ sequenceDiagram
  T->>S: Verify nonce
  end
  S->>D: Consume, insert order and items, clear cart
- D-->>W: Status updates via SSE handler
+ S-->>W: Order details and later SSE status updates
 ```
 
 Each cart mutation locks the cart and compares a supplied version when present. Edits are provisional until basket validation succeeds. A single kitchen is derived from lines. Quantity is 1–20 per person per dish. Reductions and removals can help repair conflicts after preferences change. Confirmation verification checks ownership, freshness, exact representation and current restrictions. Challenge issuance commits separately without placing the order. Sibling proofs become stale when the successful transaction advances the cart version.
@@ -110,7 +118,7 @@ The worker takes due rows with FOR UPDATE SKIP LOCKED. Each transition adds the 
 * An open restaurant must satisfy its boolean flag and IST schedule. City-only delivery uses the arithmetic mean of all restaurant coordinates in that city. A paired profile location overrides it. Travel minutes equal the ceiling of Haversine kilometres times 60 divided by 24. Maximum preparation allows parallel cooking. These are estimates.
 * Search limits live in the authenticated session. An explicit cart edit or preview tightens persistent rules. Profile rules always apply. Group checks use every participant's diet and exclusions and the host's full cap. See [security](docs/SECURITY.md).
 * The evaluation process reads private cases, provisions fresh identities and checks real HTTP/MCP outcomes. Only sanitized reports are publishable. A separate test harness can fix catalogue time in an isolated database schema.
-* A single-origin Docker image serves React and the ASGI app. An alternative Compose topology proxies /api from Nginx to FastAPI and exposes MCP directly. Run private seeding outside public builds. Hosted deployment remains unverified.
+* A single-origin Docker image serves React and the ASGI app. An alternative Compose topology proxies /api from Nginx to FastAPI and exposes MCP directly. Run private seeding outside public builds. [Public testing](docs/RELEASE.md) verified React assets, API, sessions, streaming and the MCP workflow on Render.
 
 See [decisions](docs/DECISIONS.md), [database](docs/DATABASE.md), [agent](docs/AGENT.md), [deployment](docs/DEPLOYMENT.md) and [feature evidence](docs/FEATURE_STATUS.md). Improve with distributed chat serialization, durable job alerts, precise coordinates, OAuth, stronger model validation and domain-reviewed evaluation grading.
 
@@ -160,10 +168,12 @@ sequenceDiagram
         A->>M: Same proof and challenge
     end
     M->>D: Lock cart then proof, revalidate and consume atomically
-    D-->>H: Order and simulator status via authenticated SSE
+    D-->>M: Committed order
+    M-->>A: Order details
+    A-->>H: Receipt and subsequent status through the web app
 ```
 
-Host lock changes the shared version and prevents edits and joins. Item owners control contributions. The host alone reviews and places. After checkout the lock clears. Scheduled jobs validate the captured version and generate previews only. Existing local asset routing is independent of checkout. [Deployment](docs/DEPLOYMENT.md) remains a design proposal.
+Host lock changes the shared version and prevents edits and joins. Item owners control contributions. The host alone reviews and places. After checkout the lock clears. Scheduled jobs validate the captured version and generate previews only. Existing local asset routing is independent of checkout. [The hosted deployment](docs/DEPLOYMENT.md) uses a single Render Free web service and a persistent Neon database.
 
 ## Browser and hosted boundaries
 
