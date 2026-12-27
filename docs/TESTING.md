@@ -30,3 +30,7 @@ From frontend run `npm.cmd test`, `npm.cmd run build` and `npm.cmd run e2e`. Bro
 ## Compiled-site verification
 
 Build frontend, then from backend with the virtual environment active run `python ../evals/local.py --dinner --browser`. Set TWIGGY_CAPTURE=1 only when intentionally refreshing screenshots. The harness starts a loopback server on 8129, prepares a new private schema, runs migrations, seeds twice, checks drift and uses the official local catalogue at 19:00 IST. Gemini and weather are disabled. It removes only that schema after the browser suite. The live development browser tests and provider evaluations are recorded separately. For independent language evidence set LANGUAGE_RUN to a fresh folder name before `python ../evals/local.py --dinner --language`. Do not overwrite previous runs.
+
+## Rate limits in tests
+
+One loopback server handles the suite. A full run issues over 90 chat requests. Fast CI workers can finish within one minute. Tests now have independent request counters while concurrent requests within one test share the same counter. The production limiter is unchanged. The boundary test checks that request 90 works, request 91 receives HTTP 429 without creating an order, and the next minute permits chat again. A failed HTTP response now surfaces before the helper parses NDJSON.

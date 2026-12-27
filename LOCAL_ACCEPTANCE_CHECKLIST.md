@@ -37,7 +37,7 @@ Evidence refers to backend/tests, frontend/tests, frontend/src/ui.test.tsx and t
 |31. Official evaluations are updated.|PASS|All 40 in each recorded run. Target missed|
 |32. Additional language tests are executed.|PASS|80/80 encoded cases, LANGUAGE_EVALUATION|
 |33. Additional safety tests are executed.|PASS|test_extra, test_safety and test_cravings including 4 diet contracts and 7 follow-ups|
-|34. Backend tests are executed.|PASS|103 passed in 125.46 s|
+|34. Backend tests are executed.|PASS|104 passed in 82.37 s including per-minute limit coverage|
 |35. Frontend tests are executed.|PASS|9 Vitest passed|
 |36. Browser tests are executed.|PASS|10 Edge journeys passed on compiled assets, including history after sign-in|
 |37. Production build is verified.|PASS|Production build and local production-mode ASGI requests|
@@ -55,7 +55,7 @@ Evidence refers to backend/tests, frontend/tests, frontend/src/ui.test.tsx and t
 |49. Live cart, preview and order tracking|PASS|Edge flows, test_schedule_and_simulate and test_sse_access cover personal and shared carts, cancellations and status history.|
 |50. Preference history, repeat, favourites and scheduling|PASS|test_schedule_and_simulate, test_favorite_isolation, group, audit and repeat tests. Scheduled preview requires a separate confirmation.|
 |51. Group invitations, ownership and lock|PASS|group.spec, test_group_lock_and_change, test_parallel_group and expiry checks.|
-|52. Streaming, explanations and comparison|PARTIAL|Local NDJSON, trace, controlled interruption and real SDK comparison probe. Public proxy streaming pending.|
+|52. Streaming, explanations and comparison|PASS|Local NDJSON, trace, controlled interruption and real SDK comparison probe. Verified public NDJSON and SSE with reconnect.|
 |53. Voice input/output|PARTIAL|Event simulation, permission fallback and speech language tested. Real microphone, audio and mobile OS keyboard NOT TESTED.|
 |54. Context and weather|PARTIAL|Local time ranking, previous live weather probe and outage coverage. Weather disabled by default.|
 |55. Meal optimizer, comparison, constraint resolution|PARTIAL|Bundles, typed filters and lower-budget alternatives tested. Courses inferred from titles, some conflicts need clarification.|
@@ -64,11 +64,12 @@ Evidence refers to backend/tests, frontend/tests, frontend/src/ui.test.tsx and t
 |58. Migration and repeatable seed|PASS|Compiled browser harness upgraded an empty schema, verified 120/3000 twice and Alembic found no drift.|
 |59. Dependency review|PASS|npm audit and pip-audit reported zero known advisories. pip check and Ruff passed.|
 |60. Production configuration|PASS|Local ASGI verified production CSP, origin rejection, readiness and unauthorized MCP. Same-origin build 116.77 kB gzip main JS.|
-|61. Docker verification|BLOCKED|No local Docker executable. Image build and Compose validation added to CI.|
-|62. Hosted Actions|NOT TESTED|Awaiting owner push.|
-|63. Hosted HTTPS, incognito and public Inspector|BLOCKED|No hosted provision or verified public origin. See [manual actions](MANUAL_ACTIONS.md).|
+|61. Remote Docker verification|PASS|[CI](https://github.com/EpshitaNinawe/twiggy-genie/actions/runs/52056746315) built the production image, checked packaged assets, excluded secrets and validated Compose. Local Docker testing is DEFERRED by the owner.|
+|62. Hosted Actions|PASS|[Verify passed 6a3a745](https://github.com/EpshitaNinawe/twiggy-genie/actions/runs/52059042506) including Docker, PostgreSQL and synthetic browser tests.|
+|63. Hosted HTTPS, incognito and public Inspector|PASS|[Public verification](docs/DEPLOYMENT.md) covered all eight SDK tools, Inspector discovery and search, 10/10 private Edge journeys after the font fix and session persistence across deployment.|
 |64. Physical screen reader and keyboard|NOT TESTED|Browser automation is limited to the tested Edge paths.|
 |65. New food photographs|DEFERRED|Excluded by the owner.|
 |66. Persistent chat history|PASS|test_history and history.spec verify search, navigation, private cross-login restore, stale revision rejection, pagination, confirmation isolation and cascade deletion.|
+|67. Local Docker and Compose|DEFERRED|Owner reports Docker Desktop installed and CLI unavailable in PowerShell. No local container test.|
 
-The owner authorized a free release after acceptance. The six documented exceptions do not block release. External accounts, personal push and container verification remain pending. The release and submission gates remain open.
+The owner authorized a free release after acceptance. The six documented exceptions do not block release. Free hosts, owner push, Docker build and remote testing are recorded in [release evidence](docs/DEPLOYMENT.md).

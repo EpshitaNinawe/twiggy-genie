@@ -2,7 +2,11 @@
 
 Keep credentials in the ignored local files described below. Never send a password, connection URL, token, invitation, API key or screenshot of a secret in chat. The original public repository, local Gemini setup and local MCP Inspector discovery and search are already complete. The six documented grading exceptions were approved on 26 December. No other gate was waived.
 
-## Hosting access needed now
+## Release status
+
+The owner completed setup and pushed the application through [6a3a745](https://github.com/EpshitaNinawe/twiggy-genie/actions/runs/52059042506). The free service is [live](https://twiggy-genie-czdp.onrender.com). No additional service or database is needed. After final verification revoke the temporary Render management key in Account Settings and remove its entry from the ignored file. Keep the runtime credentials active. Automatic deploys are off.
+
+## Initial hosting setup for reference
 
 1. Create one empty [Neon](https://console.neon.tech/) project. Sign in, choose **New project**, name it **twiggy-genie**, select **Free**, Postgres 17 if offered, and choose a region near the web server such as Singapore if available. Keep the default database and click **Create project**. Use a dedicated empty project because this is where migrations and the private seed will run. The [free plan](https://neon.com/pricing) requires no card, has 100 CU-hours monthly, 1 GB storage per project and 5 GB outgoing traffic. [Compute sleeps after five idle minutes](https://neon.com/docs/introduction/scale-to-zero).
 2. In the project dashboard choose **Connect**, select the project’s primary branch, database and owner role. Turn **Connection pooling** off. Choose the connection string format and copy the whole direct PostgreSQL URL with its TLS parameters. See [connection instructions](https://neon.com/docs/connect/connect-from-any-app). Keep it private.
@@ -15,33 +19,33 @@ Keep credentials in the ignored local files described below. Never send a passwo
 
 Optional for typed ordering. A physical check is required to claim voice support on your device. [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) depends on the browser and OS. No app subscription or payment method is required. Vendor processing may use the internet. Use a fictitious phrase only. In Edge open the chat, select हिंदी or EN, click the microphone and choose Allow if comfortable. Speak, stop, review the text and send it. Enable the speaker, then disable it. Report recognition, playback and browser language. If permission is unavailable, type the same phrase instead.
 
-## Docker verification on Windows
+## Local Docker verification deferred
 
-Required only to verify the container build. No installation was attempted. [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) is [free for education](https://docs.docker.com/subscription/desktop-license/). Local use requires no paid subscription or card. Check Windows and virtualization support, 8 GB RAM and WSL 2.1.5 or newer with `wsl --version`. If unavailable, consult the official prerequisites first. Download Docker Desktop for Windows for your architecture, run the installer, select WSL 2, finish and restart if prompted. Start Docker Desktop and wait for its engine. Decline paid options. No secret to copy.
+The owner reports Docker Desktop is installed, but PowerShell cannot find the Docker command. No local image or Compose test is claimed. The existing Docker configuration remains intact. GitHub Actions builds the production image and checks Compose. Render runs its own Docker build. No Windows installation step is needed for this release.
 
-From the repository root run `docker version`, `docker compose version`, then `docker compose config --quiet`. To test the stack after the native listeners on 5173 and 8000 have stopped, follow [Local Compose](docs/DEPLOYMENT.md). Use only your ignored .env. Keep database volumes. Report versions, health and any redacted error. The native setup is the free alternative.
+## Final documentation push
 
-
-## Manual Git and CI
-
-Wait until local code changes are finished before pushing. Standard public GitHub-hosted runners on a public repository require no paid upgrade. See [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions). No Git token belongs in .env.deploy. Use your usual GitHub sign-in if prompted. From the repository root in PowerShell, review the complete list including untracked changes. The commands below are for the owner only.
+The application revision is already deployed. Only publish the release documents after reviewing them. The owner handles Git. Use the existing PowerShell window at the project root. Public GitHub standard runners need no card or paid upgrade. See [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions). These commands disable the pager. If an earlier viewer shows (END), press q to exit it.
 
 ```powershell
 git status --short
-git diff --stat
-git check-ignore .env .env.deploy data/raw/intents.json learning-notes/20-INTERVIEW-QUESTIONS.md
+git check-ignore .env .env.deploy data/raw/intents.json learning-notes/22-RELEASE-REVIEW.md
 .\.venv\Scripts\python scripts/scan_history.py
-git add -- .env.example .github backend frontend docs evals scripts render.yaml README.md ARCHITECTURE.md DEVELOPMENT_PROGRESS.md MANUAL_ACTIONS.md LOCAL_REPORT.md LOCAL_ACCEPTANCE_CHECKLIST.md SUBMISSION_CHECKLIST.md
-git diff --cached --stat
-git diff --cached
+git add -- ARCHITECTURE.md DEVELOPMENT_PROGRESS.md LOCAL_ACCEPTANCE_CHECKLIST.md LOCAL_REPORT.md MANUAL_ACTIONS.md README.md SUBMISSION_CHECKLIST.md docs/AI_USAGE_LOG.md docs/DEMO_SCRIPT.md docs/DEPLOYMENT.md docs/DEPLOYMENT_CHECKLIST.md docs/FEATURE_STATUS.md docs/GITHUB_SETUP.md docs/MCP.md docs/PROJECT_AUDIT.md docs/TESTING.md docs/WALKTHROUGH.md docs/RELEASE.md docs/FRONTEND_AUDIT.md docs/DESIGN_SYSTEM.md
+git --no-pager diff --cached --stat
+git --no-pager diff --cached
 ```
 
-Stop if you see credentials, unrelated edits, raw data or private notes. Once reviewed, commit and push to your current branch.
+Stop for unexpected files, private notes, raw data or secrets. After review run each line.
 
 ```powershell
-git commit -m "Polish multilingual ordering, protect checkout and verify the MCP release"
+git commit -m "Document public deployment, verification and release exceptions"
 git push
 git rev-parse --short HEAD
 ```
 
-Open [Actions](https://github.com/EpshitaNinawe/twiggy-genie/actions), choose **Verify** on this commit and check the result. Tell me the short commit ID and the CI result. I will check the public revision before deploying. Payment details are never needed for these steps.
+Open [Actions](https://github.com/EpshitaNinawe/twiggy-genie/actions), choose **Verify** on the new revision and check its result. The release documents alone require no Render redeploy. Tell the assistant the short commit ID for verification.
+
+## Close out temporary access
+
+After verification, sign in to [Render](https://dashboard.render.com/), open your avatar and **Account Settings**, find **API Keys**, locate the temporary deployment key and choose its revoke or delete option. Confirm that the key disappears. Remove only its RENDER_API_KEY line from the local ignored .env.deploy. Leave Neon, the app’s environment and Gemini in place. Revocation removes the management access used to set up the service. It is free and requires no new payment details. See [Render API access](https://render.com/docs/api). Verify [health](https://twiggy-genie-czdp.onrender.com/health) and [readiness](https://twiggy-genie-czdp.onrender.com/ready) after the service wakes. Only report success or a redacted error.

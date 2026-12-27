@@ -9,3 +9,5 @@ Read the heading and active chips first. Refine puts the topic back in the compo
 [Desktop example](sweet-1440.png) and [mobile example](sweet-390.png). Edge automated overflow checks at 320, 375, 390, 430, 768, 1024, 1366, 1440 and 1920 px passed. Desktop and mobile captures were inspected. A screen-reader and physical keyboard/phone audit is pending. Existing imagery retained. Further image tasks are deferred.
 
 The composer has a single border, textarea row, divider and six-column control grid with a flexible spacer before dispatch. On desktop Enter submits and Shift+Enter inserts a line. Coarse pointers retain multiline Enter. Native selects keep keyboard and OS support, with styled pickers where supported. The focus treatment moves from the textarea to its enclosing form. Keyboard focus remains on individual controls. See [audit and screenshots](FRONTEND_AUDIT.md).
+
+The production build serves WOFF2 resources from the application origin. Keep the Vite font rule when changing typefaces. The browser policy requires same-origin font loads. Thirteen font faces loaded without errors on the public release.

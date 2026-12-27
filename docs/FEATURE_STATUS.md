@@ -1,6 +1,6 @@
 # Requirements traceability and submission audit
 
-Evidence from the local Windows workspace, 26 December 2026 IST. Tests are under backend/tests unless noted. A verification applies to the cited paths, not every possible input. V = implemented and exercised, U = implemented but unverified in the target environment, P = partial, B = external dependency, M = manual, N = absent.
+Evidence from local Windows, GitHub Actions and [public verification](DEPLOYMENT.md), 27 December 2026 IST. Tests are under backend/tests unless noted. A verification applies to the cited paths, not every possible input. V = implemented and exercised, U = implemented but unverified in the target environment, P = partial, B = external dependency, M = manual, N = absent.
 
 |Requirement|Implementation|Evidence and result|State and limitations|
 |---|---|---|---|
@@ -32,20 +32,20 @@ Evidence from the local Windows workspace, 26 December 2026 IST. Tests are under
 |§24 L schedules|worker.tick, Schedule|test_schedule_and_simulate passed|V, in-app notifications only, service must be running|
 |Saved chats|conversations.py, History.tsx|test_history and history.spec verified account isolation, search, continuation and deletion|V, only new browser conversations|
 |§25 customer experience|frontend/src|9 component tests and 10 browser journeys passed|P, no full accessibility or physical device audit|
-|§26–28 tests and evaluation|tests, evals|103 backend tests, 40 official intents, synthetic cases and over 15 independent traps|V execution, failures retained. No official hidden tests available|
-|§29–30 deployment and CI|Dockerfiles, Compose, render.yaml, ci.yml|Local components built and tested separately|U, Docker unavailable. Remote CI pending personal push and review|
+|§26–28 tests and evaluation|tests, evals|104 backend tests, 40 official intents, synthetic cases and over 15 independent traps|V execution, failures retained. No official hidden tests available|
+|§29–30 deployment and CI|Dockerfiles, Compose, render.yaml, ci.yml|Local components built and tested separately|V, Docker on Actions and Render, local Docker verification deferred|
 |§31–34 docs and learning|README, docs, learning-notes|22 private chapters and 102 questions|V files prepared. Student review M|
-|§35 services|EXTERNAL_SERVICES, root .env|Gemini, PostgreSQL and keyless weather exercised|B for hosting only|
-|§36–38 final readiness|this audit, README, progress|Local regression and screenshots|M, release, hosted incognito checks and submission outstanding|
+|§35 services|EXTERNAL_SERVICES, root .env|Gemini, PostgreSQL and keyless weather exercised|V, Render and Neon free tiers|
+|§36–38 final readiness|this audit, README, progress|Local regression and screenshots|M, personal review and submission outstanding|
 
 ## Current evidence
 
-The [current audit](PROJECT_AUDIT.md) and [local checklist](../LOCAL_ACCEPTANCE_CHECKLIST.md) supersede older implementation counts. 103 backend tests passed. The latest controlled Gemini run reached 33/40. Case 13 passed on a separate retry. The owner accepted the other six misses as release exceptions. [Visual review](FRONTEND_AUDIT.md) includes keyboard, short viewport and controlled speech events. Further image work is DEFERRED — Separate future image improvement task.
+The [current audit](PROJECT_AUDIT.md) and [local checklist](../LOCAL_ACCEPTANCE_CHECKLIST.md) supersede older implementation counts. 104 backend tests passed. The latest controlled Gemini run reached 33/40. Case 13 passed on a separate retry. The owner accepted the other six misses as release exceptions. [Visual review](FRONTEND_AUDIT.md) includes keyboard, short viewport and controlled speech events. Further image work is DEFERRED — Separate future image improvement task.
 
 ## Before submission
 - [x] Local PostgreSQL, migrations, counts and authentication verified.
 - [x] Official MCP client and eight tools tested. Reports retain failures and unknown costs.
 - [x] Web build, local browser journey and simulated checkout verified.
 - [ ] Review residual agent misses, practice walkthrough, audit security and confirm organizer rules.
-- [ ] Run containers and remote CI. Verify streaming, signup, simulated orders, MCP and seed counts on the deployed HTTPS origin in an incognito window.
-- [ ] Manually push the reviewed changes to the existing public repository and add verified service URLs after release. Submit only after personal review.
+- [x] Docker in CI and on Render. Public streaming, signup, simulated orders, MCP and catalogue readiness verified.
+- [ ] Review the final release record and submit personally.

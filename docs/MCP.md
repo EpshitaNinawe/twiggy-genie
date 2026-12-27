@@ -1,13 +1,14 @@
 # Connecting assistants
 
-Use Streamable HTTP at http://127.0.0.1:8000/mcp. The public URL must have exactly one /mcp suffix. Configure Authorization with a Bearer token for initialization, discovery and subsequent requests.
+Use Streamable HTTP at `https://twiggy-genie-czdp.onrender.com/mcp` for the public service or http://127.0.0.1:8000/mcp for local testing. Configure Authorization with a Bearer token for initialization, discovery and subsequent requests.
 
 From backend, with the virtual environment active, `python smoke.py` creates an evaluator, checks readiness and negotiates a session, then checks eight schemas and reads real responses. Set TEST_BASE to your HTTPS origin to exercise deployment. Set TEST_ORDER to simulated to add a full simulated order, rejection, replay, tracking and cancellation to smoke.py. Run `python -m pytest tests/test_contract.py` for write operations in a separate test database.
 
 ### Fresh evaluator in PowerShell
 ```powershell
 $payload = @{diet='veg'; allergens=@('peanuts'); city='Mumbai'; budget=500} | ConvertTo-Json
-$auth = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/eval/token -ContentType application/json -Body $payload
+$origin = 'https://twiggy-genie-czdp.onrender.com' # Use http://127.0.0.1:8000 for a local evaluator.
+$auth = Invoke-RestMethod -Method Post -Uri "$origin/api/eval/token" -ContentType application/json -Body $payload
 $headers = @{Authorization="Bearer $($auth.token)"}
 ```
 The response has exactly one token field. Do not print or save it. This identity has no relationship to your browser account. To continue a web cart, sign in and use Preferences → Create access token. Copy it directly to a trusted client's private credential field. It lasts one hour. Sign out separately from the browser.
@@ -26,7 +27,7 @@ The response has exactly one token field. Do not print or save it. This identity
 Inspect structuredContent.ok and code, plus SDK isError for protocol/schema failures. Inputs are flat. Search alone has no write effects. External hosts must carry order-specific limits into edits and preview. Stored profile limits always apply. Display the actual preview and obtain human approval. A confirmation ID proves validated state. It cannot prove that an arbitrary remote client showed a human the preview.
 
 ### Optional inspection
-Run `npx @modelcontextprotocol/inspector` from a trusted computer. Use the local UI URL supplied by the process. Choose Streamable HTTP, enter your URL and set the Authorization header privately. Connect and use List Tools. Prefer the Inspector proxy or Python client. Direct browsers with a different Origin are rejected. The same remote URL and header are suitable only for client versions that allow custom bearer headers and the negotiated protocol. OAuth-only clients need a separate authorization server and discovery endpoints. The student verified local Inspector authentication, discovery and search. Public Inspector and named third-party assistants are unverified. See the [Inspector project](https://github.com/modelcontextprotocol/inspector).
+Run `npx @modelcontextprotocol/inspector` from a trusted computer. Use the local UI URL supplied by the process. Choose Streamable HTTP, enter your URL and set the Authorization header privately. Connect and use List Tools. Prefer the Inspector proxy or Python client. Direct browsers with a different Origin are rejected. The same remote URL and header are suitable only for client versions that allow custom bearer headers and the negotiated protocol. OAuth-only clients need a separate authorization server and discovery endpoints. The student verified local Inspector authentication, discovery and search. On 27 December the public Inspector CLI listed all eight tools and called search_restaurants at `https://twiggy-genie-czdp.onrender.com/mcp`. The Python SDK completed a simulated purchase and cancellation on that endpoint. Named third-party assistants remain unverified. See the [Inspector project](https://github.com/modelcontextprotocol/inspector).
 
 ### Search and consent example
 

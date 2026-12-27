@@ -181,4 +181,4 @@ flowchart LR
     Workstation -->|Private first migration and seed| PG
 ```
 
-This is the selected target topology. React assets and FastAPI share one origin. Only content-hashed assets receive the immutable cache policy. API responses remain private. Production disables interactive OpenAPI and checks the simulator every five seconds while awake. Local and hosted verification are recorded separately.
+This topology is running on [Render Free in Singapore](https://twiggy-genie-czdp.onrender.com) with a direct Neon connection using verified TLS. React assets and FastAPI share one origin. Only content-hashed assets receive the immutable cache policy. API responses remain private. Production disables interactive OpenAPI and checks the simulator every five seconds while awake. Local and hosted verification are recorded separately.

@@ -16,3 +16,7 @@ The original laptop and phone captures showed the focused input ring cutting acr
 |Chat history was lost after leaving Genie|Account-scoped transcripts, title search, resume, earlier messages and confirmed deletion. Historical cards and receipts are read-only.|[320 px](history-320.png) and [1366 px](history-1366.png) inspected. history.spec passed on both the compiled app and the running local development site.|
 
 Ten local browser tests passed against the compiled site. Widths were 320, 375, 390, 430, 768, 1024, 1366, 1440 and 1920. Phone and desktop renders were inspected visually. The width matrix measures page and component overflow. Intentional scroll regions remain. A signed-out session probe may return 401. Desktop emulation does not test an actual phone keyboard, device permissions, screen reader or speaker. No food image work was performed.
+
+## Hosted retest
+
+The initial Render build embedded two small WOFF2 font files as data URLs. Production CSP refused them. Vite now emits font files regardless of size. The final live check loaded 13 same-origin font responses and reported zero font or policy warnings. All ten private Edge journeys passed in 2.1 minutes on 6a3a745. These tests used the public URL, with controlled error and speech scenarios where noted.

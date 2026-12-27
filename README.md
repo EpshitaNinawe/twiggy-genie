@@ -5,17 +5,23 @@ Order simulated food in six Indian cities through a chat-first React website or 
 ![Welcome screen captured in Edge](docs/welcome.png)
 ![Genie conversation with a simulated test identity](docs/chat.png)
 
-[Desktop conversation](docs/sweet-1440.png) · [Mobile conversation](docs/sweet-390.png) · [Local acceptance and release gate](LOCAL_ACCEPTANCE_CHECKLIST.md) · [Current report](LOCAL_REPORT.md)
+[Desktop conversation](docs/sweet-1440.png) · [Mobile conversation](docs/sweet-390.png) · [Local acceptance and release gate](LOCAL_ACCEPTANCE_CHECKLIST.md) · [Local evidence](LOCAL_REPORT.md) · [Release report](docs/RELEASE.md)
+
+## Public demo
+
+[Open Twiggy Genie](https://twiggy-genie-czdp.onrender.com) · [Backend health](https://twiggy-genie-czdp.onrender.com/health) · [Catalogue readiness](https://twiggy-genie-czdp.onrender.com/ready) · [Release evidence](docs/DEPLOYMENT.md)
+
+Use a new fictional account and a unique password. Orders and deliveries are simulated. The free service can take a minute to wake. Browser, API and MCP share the same origin. The remote Streamable HTTP endpoint is `https://twiggy-genie-czdp.onrender.com/mcp`. Obtain a fresh bearer token privately with `POST /api/eval/token` using the [client instructions](docs/MCP.md).
 
 ## Local status
 
 |Area|Evidence|
 |---|---|
 |PostgreSQL and catalogue|17.12, Alembic upgrade and consistency check, two verified imports of 120 restaurants and 3,000 dishes|
-|Backend|103 pytest tests passed including real MCP transport, concurrent placement, restrictions, group isolation and scheduled previews|
+|Backend|104 pytest tests passed including real MCP transport, concurrent placement, restrictions, group isolation and scheduled previews|
 |Frontend|TypeScript and Vite build passed. Nine component tests and ten Playwright Edge journeys passed, including two independent browser sessions sharing a cart|
 |Gemini|Real native function calling verified. Initial wall-clock 22/40. Latest controlled run 33/40, one separate successful timeout retry. Six documented catalogue conflicts remain failed|
-|Delivery|Docker and CI definitions prepared. No public deployment or verified public links|
+|Delivery|[Verify passed](https://github.com/EpshitaNinawe/twiggy-genie/actions/runs/52059042506) on 6a3a745. 10/10 public Edge journeys passed. Free Render Docker service and persistent Neon PostgreSQL|
 
 Read [feature status and submission checks](docs/FEATURE_STATUS.md) before presenting. Illustrative AI-generated food images are separate from source menu facts.
 

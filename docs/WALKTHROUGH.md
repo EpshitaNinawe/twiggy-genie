@@ -10,7 +10,7 @@ Start with the introduction. Add the scale of 120 restaurants and 3,000 dishes. 
 * 0–45 seconds. Draw Browser → REST → Service → PostgreSQL. Add Chat → Planner → MCP Client → /mcp → same Service. The model only proposes parameters.
 * 45–90 seconds. Trace the authenticated owner, city centroid, opening window, hard filters and weighted ranking. Explain why text descriptions are excluded.
 * 90–135 seconds. Open commerce.py. Trace cart lock, snapshot, preview and locked proof consumption. Show the stale-version and challenge branches.
-* 135–180 seconds. Explain durable transitions, SSE invalidation, evaluation isolation, observed failure and unverified public deployment.
+* 135–180 seconds. Explain durable transitions, SSE invalidation, evaluation isolation, the six catalogue conflicts and the public deployment.
 
 ### Five-minute demonstration
 1. Start in a fresh session. Pick a city with currently open restaurants. Show Preferences and a private cart.
@@ -422,7 +422,7 @@ The images package runtime versions and build steps. Data and credentials remain
 
 ### 99. What does CI verify?
 
-The workflow defines a PostgreSQL service, dependency installation, lint, migration, tests, production build and headless browser steps. Remote execution is unverified.
+The workflow defines a PostgreSQL service, dependency installation, lint, migration, tests, production build and headless browser steps. [Verify passed on c47e8d6](https://github.com/EpshitaNinawe/twiggy-genie/actions/runs/52056746315). It builds the production image and runs Playwright against synthetic fixtures. The public browser check also exercised production CSP and caught two inlined fonts.
 
 ### 100. How would you scale safely?
 
@@ -464,3 +464,7 @@ Begin with the student's [Pune failure](MANUAL_BUG_ANALYSIS.md). Show the user i
 **How was this evaluated?** Report 33/40 and the separate successful retry. Six cases remain unsuccessful. See [the raw run and analysis](EVALUATION_FAILURE_ANALYSIS.md) and [Edge review](FRONTEND_AUDIT.md). Explain the difference between fixture speech, real provider timing, local protocol verification and public readiness.
 
 **Where is chat history stored?** React previously lost messages on unmount. PostgreSQL now stores each browser thread and ordered replies under the signed-in owner. Start a new chat, then open History, find the first title and resume. Saved receipt facts display without a working approval button. A checkout requires another fresh preview. Deleting the chat removes its turns, leaving the commerce records alone.
+
+## Public release rehearsal
+
+Open [the live app](https://twiggy-genie-czdp.onrender.com) in a private window. Show the verified 120 and 3,000 counts in [readiness](https://twiggy-genie-czdp.onrender.com/ready). Explain the cookie and bearer boundary, why a saved receipt cannot authorize an order, and how a cart change invalidates the pending proof. During deployment a synthetic chat survived the new container. Explain which rows live in Neon. Public Inspector covered discovery and search. The independent SDK covered all eight tools, rejection and replay. Mention the first failed font check, the unchanged security policy and the final ten passing browser journeys. See [the release record](RELEASE.md).

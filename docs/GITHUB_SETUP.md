@@ -1,6 +1,6 @@
 # Existing repository
 
-The owner has already published [Twiggy Genie](https://github.com/EpshitaNinawe/twiggy-genie). Use the [personal Git instructions](../MANUAL_ACTIONS.md) for the next push. Do not initialize the repository again. Review the diff, ignored paths and staged filenames. Never add the organizer data, personal notes, credentials or local database. The hosted workflow has not been verified here.
+The owner has already published [Twiggy Genie](https://github.com/EpshitaNinawe/twiggy-genie). Use the [personal Git instructions](../MANUAL_ACTIONS.md) for the next push. Do not initialize the repository again. Review the diff, ignored paths and staged filenames. Never add the organizer data, personal notes, credentials or local database. The [release report](RELEASE.md) records the hosted workflow runs.
 
 ## First publication reference for a separate new repository
 

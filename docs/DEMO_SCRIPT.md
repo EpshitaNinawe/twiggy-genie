@@ -25,4 +25,6 @@ Use the browser screenshots, saved reports, current catalogue hours and local SD
 
 ## Release rehearsal
 
+Open [readiness](https://twiggy-genie-czdp.onrender.com/ready) two minutes before judging. If the first request returns 502, wait about a minute and refresh. Verify counts 120 and 3000, then open [the public app](https://twiggy-genie-czdp.onrender.com) in a private window. Create a fresh fictional account with a unique password. Keep credentials and evaluation tokens off screen.
+
 Type “kuch meeta aur budget 500 rupee”, open the trace and point out actual provider status. Use Shift+Enter to add a second line. Demonstrate “Meetha nahi chahiye”, then start a new conversation. Add a dish, request a preview and say “Haan lekin quantity change karo”. Confirm that Genie asks for the amount and no purchase occurs. Show the cart, request a new preview and explicitly approve. Show recorded stages and cancel while eligible. If Pune is closed, demonstrate the honest no-match and use the controlled dinner run for repeatable evidence. Use the [release evaluation](EVALUATION_FAILURE_ANALYSIS.md) to explain 33/40 plus one isolated retry.
