@@ -4,6 +4,8 @@ Use Streamable HTTP at `https://twiggy-genie-czdp.onrender.com/mcp` for the publ
 
 From backend, with the virtual environment active, `python smoke.py` creates an evaluator, checks readiness and negotiates a session, then checks eight schemas and reads real responses. Set TEST_BASE to your HTTPS origin to exercise deployment. Set TEST_ORDER to simulated to add a full simulated order, rejection, replay, tracking and cancellation to smoke.py. Run `python -m pytest tests/test_contract.py` for write operations in a separate test database.
 
+See [external assistant setup](../README.md#connect-an-external-ai-assistant) for account restrictions, token handling and client-specific steps. The public server was tested with the SDK and Inspector. The four third-party client setups are based on documentation.
+
 ### Fresh evaluator in PowerShell
 ```powershell
 $payload = @{diet='veg'; allergens=@('peanuts'); city='Mumbai'; budget=500} | ConvertTo-Json

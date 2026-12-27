@@ -115,12 +115,91 @@ The app includes open restaurants, voice controls, memory and quick searches. Gr
 ## Commerce and MCP
 The React client uses JSON HTTP, streamed chat and SSE. Genie calls a real MCP client, which authenticates with the same server used by external hosts. Both adapters call one commerce dispatcher. See [architecture and ER diagrams](ARCHITECTURE.md), [API](docs/API.md), [database](docs/DATABASE.md), [agent](docs/AGENT.md) and [security](docs/SECURITY.md).
 
-Request an isolated evaluator identity through **POST /api/eval/token**.
+## Connect an external AI assistant
+
+|Public service|Address|
+|---|---|
+|Website and backend base|[https://twiggy-genie-czdp.onrender.com](https://twiggy-genie-czdp.onrender.com)|
+|Backend health and catalogue|[GET /health](https://twiggy-genie-czdp.onrender.com/health) and [GET /ready](https://twiggy-genie-czdp.onrender.com/ready)|
+|Streamable HTTP MCP|`https://twiggy-genie-czdp.onrender.com/mcp`|
+|Fresh test identity|`POST https://twiggy-genie-czdp.onrender.com/api/eval/token`|
+
+Use the exact `/mcp` path without a trailing slash. Send `Authorization: Bearer <token>` on initialization, discovery and every tool request. Opening that URL in a browser without a token returns HTTP 401. If Render has been idle, open readiness and wait for counts of 120 and 3000 before connecting.
+
+### Generate a test token in PowerShell
+
+1. Open PowerShell on a trusted computer. No repository checkout, provider key or paid account is needed for this request.
+2. Run the block below. It creates an isolated evaluator and checks the token without displaying it. Supported diets are `veg`, `jain`, `eggetarian` and `nonveg`.
+
 ```powershell
-$body = '{"diet":"veg","allergens":["peanuts"],"city":"Pune","budget":500}'
-$auth = Invoke-RestMethod -Method Post -Uri https://twiggy-genie-czdp.onrender.com/api/eval/token -ContentType application/json -Body $body
+$origin = 'https://twiggy-genie-czdp.onrender.com'
+$body = @{
+    diet = 'veg'
+    allergens = @('peanuts')
+    city = 'Pune'
+    budget = 500
+} | ConvertTo-Json
+$auth = Invoke-RestMethod -Method Post -Uri "$origin/api/eval/token" -ContentType 'application/json' -Body $body -ErrorAction Stop
+if (-not $auth.token) { throw 'No token received.' }
+$headers = @{ Authorization = "Bearer $($auth.token)" }
+$me = Invoke-RestMethod -Method Get -Uri "$origin/api/me" -Headers $headers -ErrorAction Stop
+$me.profile | Select-Object city, diet, budget
 ```
-Supply the returned token privately in an Authorization Bearer header for Streamable HTTP at `https://twiggy-genie-czdp.onrender.com/mcp`. For local checks use `http://127.0.0.1:8000` as the origin for both requests. Tokens belong to their issuing service. The evaluation endpoint accepts `veg`, `jain`, `eggetarian` and `nonveg`. For your existing web cart issue a separate token under Preferences. Use the [MCP guide](docs/MCP.md) for client configuration and exact arguments.
+
+3. Expect Pune, veg and 500. Keep this window open for the connection steps. The raw token is in `$auth.token` and expires in one hour. Every call to the token endpoint creates a new user with a separate cart. To use your existing website cart, sign in and select **Preferences → Create access token** instead.
+4. Use only the chosen client's private credential field or a session variable. Never paste a token into chat, a URL, source code or shared settings. Anyone holding it can act as that user. Reconnect with a fresh credential after expiry. For local development replace the origin in both requests and the MCP configuration with `http://127.0.0.1:8000`.
+
+### Client compatibility and setup
+
+These instructions reflect vendor documentation reviewed on 27 December 2026. The public server was verified with the official Python MCP SDK and Inspector. No signed-in connection to the four clients below was tested.
+
+**Claude website — documented Bearer option**
+
+1. In [Claude](https://claude.ai/) open **Connectors → + Add → Add custom connector**. Enter `https://twiggy-genie-czdp.onrender.com/mcp` and continue.
+2. Choose **API key** as the sign-in method and **Authorization: Bearer** under **Send as**. Supply just the raw token. Claude adds the prefix. If clipboard history and sync are off on your trusted machine, run `Set-Clipboard -Value $auth.token`, paste into the private field and clear the clipboard with `Set-Clipboard -Value ' '`. This is a Twiggy token. Keep all provider and hosting keys private.
+3. Choose **Add**. In a new chat open **+ → Connectors**, enable Twiggy Genie and try the read-only prompt below. If the client offers only OAuth, stop and check plan and workspace controls. Avoid sharing an individual credential across an organization.
+
+[Anthropic's remote connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) lists one custom connector on Free. Managed workspaces require owner or authorized administrator setup. [Supported regions](https://www.anthropic.com/legal/supported-regions) include India.
+
+**Cursor desktop — documented HTTP headers**
+
+1. Fully exit Cursor. In the PowerShell window above run `$env:TWIGGY_MCP_TOKEN = $auth.token`, then launch the editor from that window with `cursor .` if the CLI is installed. Start in a trusted folder. An already-running process may retain its previous environment.
+2. Merge this entry into the existing personal `$HOME\.cursor\mcp.json`. Keep the placeholder literal. Avoid project or shared team configuration for an individual credential.
+
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "https://twiggy-genie-czdp.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:TWIGGY_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+3. Reload the MCP entry in the editor’s MCP settings or restart it from the same shell. Inspect the tool list and try the read-only prompt. For a 401, check the token's age, environment inheritance and correct header interpolation. Fully quit and relaunch after changing the token. When finished, close the editor and run `Remove-Item Env:TWIGGY_MCP_TOKEN -ErrorAction SilentlyContinue`.
+
+The [editor MCP guide](https://docs.grok.com/build/agents-window/mcp) documents the Cursor-compatible JSON format, environment substitution, local versus cloud configuration and enterprise allowlists. Free usage and [available models](https://docs.grok.com/build/agents-window/help/models-and-usage/available-models) are limited. No specific editor plan was tested.
+
+**ChatGPT website — OAuth setup needed**
+
+[ChatGPT's connection guide](https://developers.openai.com/api/docs/guides/custom-mcp-server) lists OAuth, unauthenticated and mixed modes. It provides no documented fixed Bearer field for this protected endpoint. Twiggy requires authentication even during initialization. A compatible [OAuth integration](https://developers.openai.com/plugins/build/auth) with discovery and user authorization is required first. The evaluator endpoint does not implement OAuth.
+
+After that integration exists, authorized users can open **Plugins → + → Add custom MCP server**, enter the public MCP URL, select OAuth, authorize and inspect the tools. A legacy interface may show **Apps → Create**. Keep write approvals enabled. [OpenAI's workspace guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) documents full support on Business and Enterprise/Edu subject to permissions. Do not assume a personal plan enables full checkout.
+
+**Gemini website — region and OAuth restrictions**
+
+[Google’s custom apps guide](https://support.google.com/gemini/answer/17209137) requires a personal Google account, age 18+, US location, English and History enabled. Users in India and work or school accounts are outside the documented rollout. The Gemini API used inside Twiggy is separate from this website feature.
+
+Google documents [OAuth client registration](https://developers.google.com/connected-apps/mcp/dev-mode/usage) and no arbitrary Bearer field. After adding compatible OAuth support, an eligible user can open **Settings → Connected Apps → Custom apps**, enter the public MCP URL, complete sign-in and select the app with `@`. Advanced credentials refer to OAuth client registration. Do not enter an evaluator token there.
+
+### Verify the connection safely
+
+Ask the client to **use Twiggy Genie to call view_cart, then search_restaurants for vegetarian food in Pune within ₹500. Do not modify the cart or place an order.** Check that it actually called the tools. A valid empty result is possible outside restaurant hours. For a client-independent test use the [SDK and Inspector instructions](docs/MCP.md).
+
+When finished, clear this PowerShell session's variables with `Remove-Variable auth,headers,me -ErrorAction SilentlyContinue`. This does not revoke an issued token. Remove saved credentials from the client when done. Only authorize a simulated purchase after checking the actual preview. Never bypass authentication, disable origin checks or enable automatic approval of order tools.
 
 The eight tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. Always show the preview. Over ₹2,000, require a second decision and the server-issued challenge. The external host is responsible for genuine human approval.
 
